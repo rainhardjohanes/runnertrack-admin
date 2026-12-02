@@ -1398,6 +1398,11 @@ async function loadArchivePhoto(url, viewer) {
         
         let logPage = 0;
         const logPageSize = 20;
+        let logRequestVersion = 0;
+        let logLoading = false;
+        let logFilterKey = null;
+        let logCacheKey = null;
+        let logCacheCount = 0;
         let kitPage = 0;
         const kitPageSize = 50;
 
@@ -1469,9 +1474,12 @@ async function loadArchivePhoto(url, viewer) {
         }
 
         function changeLogPage(step) {
-            logPage += step;
-            if (logPage < 0) logPage = 0;
-            fetchLogs(true);
+            if (logLoading) return;
+            const lastPage = Math.max(0, Math.ceil(logCacheCount / logPageSize) - 1);
+            const nextPage = Math.max(0, Math.min(lastPage, logPage + step));
+            if (nextPage === logPage) return;
+            logPage = nextPage;
+            return fetchLogs(true);
         }
 
         function showModal(id) { document.getElementById(id).classList.replace('hidden-view', 'flex'); }
@@ -1916,6 +1924,7 @@ function populateAreaDropdowns() {
             const fA = document.getElementById('filter-logs-area') ? document.getElementById('filter-logs-area').value : '';
             const runnerSelect = document.getElementById('filter-logs-runner');
             if(!runnerSelect) return;
+            const selectedRunner = runnerSelect.value;
             
             let filteredRunners = globalRunners;
             if(fA) filteredRunners = globalRunners.filter(r => r.area_name === fA);
@@ -1924,6 +1933,7 @@ function populateAreaDropdowns() {
             
             runnerSelect.innerHTML = `<option value="">All Runners</option>` + 
                 uniqueRunners.map(rName => `<option value="${rName}">${rName}</option>`).join('');
+            runnerSelect.value = uniqueRunners.includes(selectedRunner) ? selectedRunner : '';
         }
 
         async function refreshAllData() {
@@ -1961,68 +1971,100 @@ function initFOTrackerFilters() {
         // ----------------------------------------------------------------------
         // 5. FETCH DATA FUNCTIONS
         // ----------------------------------------------------------------------
+        function getLogFilters() {
+            const read = id => document.getElementById(id)?.value || '';
+            return {
+                area: read('filter-logs-area'), phase: read('filter-logs-phase'),
+                business: read('filter-logs-business'), runner: read('filter-logs-runner'),
+                date: read('filter-logs-date'), search: read('search-logs').trim(),
+                adminAreas: [...getAdminAreas()]
+            };
+        }
+
+        function updateLogPagination(page, count) {
+            document.getElementById('log-page-display').innerText = page + 1;
+            document.getElementById('btn-log-prev').disabled = logLoading || page === 0;
+            document.getElementById('btn-log-next').disabled = logLoading || (page + 1) * logPageSize >= count;
+        }
+
         async function fetchLogs(force = false) {
-            if (globalRunners.length === 0) {
-                await fetchRunners();
-                updateLogRunnerDropdown();
-            }
+            const requestId = ++logRequestVersion;
+            const filters = getLogFilters();
+            const filterKey = JSON.stringify(filters);
+            if (logFilterKey !== filterKey) logPage = 0;
+            logFilterKey = filterKey;
+            const page = logPage;
+            const cacheKey = JSON.stringify([filters, page]);
+            const isCurrent = () => requestId === logRequestVersion && page === logPage &&
+                filterKey === logFilterKey;
 
-            const searchInput = document.getElementById('search-logs');
-            const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
-
-            if (!force && globalLogs.length > 0 && !searchTerm) return renderLogs();
-
-            const from = logPage * logPageSize;
-            const to = from + logPageSize - 1;
-
-            let q = db.from('transactions').select('*', { count: 'exact' });
-            
-            if (searchTerm) {
-                q = q.or(`business_name.ilike.%${searchTerm}%,runner_name.ilike.%${searchTerm}%,kit_id.ilike.%${searchTerm}%`);
-            }
-            
-            const adminAreas = getAdminAreas();
-            if (!adminAreas.includes('All')) q = q.in('area', adminAreas);
-
-            const fPhase = document.getElementById('filter-logs-phase')?.value;
-            const fBiz = document.getElementById('filter-logs-business')?.value;
-            const fRunner = document.getElementById('filter-logs-runner')?.value;
-            const fDate = document.getElementById('filter-logs-date')?.value;
-
-            if(fPhase) q = q.eq('phase', fPhase);
-            if(fBiz) q = q.eq('business_name', fBiz);
-            if(fRunner) q = q.eq('runner_name', fRunner);
-
-            if (fDate) {
-                const [yD, mD, dD] = fDate.split('-');
-                const start = new Date(yD, mD - 1, dD);
-                start.setHours(0, 0, 0, 0);
-                const end = new Date(yD, mD - 1, dD);
-                end.setHours(23, 59, 59, 999);
-
-                q = q.gte('created_at', start.toISOString())
-                     .lte('created_at', end.toISOString());
-            }
-
-            const { data, count, error } = await q
-                .order('created_at', { ascending: false })
-                .range(from, to);
-
-            if (error) {
-                console.error("Gagal tarik logs:", error.message);
-                return;
-            }
-
-            if (data) {
-                globalLogs = data;
-                document.getElementById('log-page-display').innerText = logPage + 1;
-                
-                document.getElementById('btn-log-prev').disabled = (logPage === 0);
-                document.getElementById('btn-log-next').disabled = (to >= (count || 0) - 1);
-                
+            if (!force && logCacheKey === cacheKey) {
+                logLoading = false;
+                updateLogPagination(page, logCacheCount);
                 renderLogs();
-                if(!document.getElementById('view-sd_tracker').classList.contains('hidden-view')) renderSDTracker();
-                if(!document.getElementById('view-dashboard').classList.contains('hidden-view')) renderDashboard();
+                return true;
+            }
+
+            logLoading = true;
+            updateLogPagination(page, logCacheCount);
+            document.getElementById('table-logs').innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat transaksi...</td></tr>';
+            try {
+                if (globalRunners.length === 0) {
+                    await fetchRunners();
+                    if (!isCurrent()) return false;
+                }
+                const from = page * logPageSize;
+                let q = db.from('transactions').select('*', { count: 'exact' });
+                if (filters.search) {
+                    const search = filters.search.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+                    q = q.or(`business_name.ilike."%${search}%",runner_name.ilike."%${search}%",kit_id.ilike."%${search}%"`);
+                }
+                // Scope and all selected filters apply BEFORE pagination and its count.
+                if (!filters.adminAreas.includes('All')) q = q.in('area', filters.adminAreas);
+                if (filters.area) q = q.eq('area', filters.area);
+                if (filters.phase) q = q.eq('phase', filters.phase);
+                if (filters.business) q = q.eq('business_name', filters.business);
+                if (filters.runner) q = q.eq('runner_name', filters.runner);
+                if (filters.date) {
+                    const [year, month, day] = filters.date.split('-').map(Number);
+                    const start = new Date(year, month - 1, day);
+                    const end = new Date(year, month - 1, day + 1);
+                    q = q.gte('created_at', start.toISOString()).lt('created_at', end.toISOString());
+                }
+                const { data, count, error } = await q
+                    .order('created_at', { ascending: false })
+                    .order('id', { ascending: false })
+                    .range(from, from + logPageSize - 1);
+                if (!isCurrent()) return false;
+                if (error) throw error;
+                const total = count || 0;
+                const lastPage = Math.max(0, Math.ceil(total / logPageSize) - 1);
+                if (page > lastPage) {
+                    logPage = lastPage;
+                    return await fetchLogs(true);
+                }
+                globalLogs = data || [];
+                logCacheKey = cacheKey;
+                logCacheCount = total;
+                logLoading = false;
+                updateLogPagination(page, total);
+                renderLogs();
+                if (!document.getElementById('view-sd_tracker').classList.contains('hidden-view')) renderSDTracker();
+                if (!document.getElementById('view-dashboard').classList.contains('hidden-view')) renderDashboard();
+                return true;
+            } catch (error) {
+                if (!isCurrent()) return false;
+                console.error('Gagal tarik logs:', error.message);
+                globalLogs = [];
+                logCacheKey = null;
+                logCacheCount = 0;
+                document.getElementById('table-logs').innerHTML = '<tr><td colspan="5" class="p-6 text-center text-red-600">Gagal memuat transaksi. Klik Refresh untuk mencoba lagi.</td></tr>';
+                return false;
+            } finally {
+                if (requestId === logRequestVersion) {
+                    logLoading = false;
+                    updateLogPagination(logPage, logCacheCount);
+                }
             }
         }
 
@@ -3133,30 +3175,13 @@ async function renderSDTracker() {
 }
 
 function renderLogs() {
-            const s = document.getElementById('search-logs').value.toLowerCase();
-            const fA = document.getElementById('filter-logs-area') ? document.getElementById('filter-logs-area').value : '';
-            const fPhase = document.getElementById('filter-logs-phase') ? document.getElementById('filter-logs-phase').value : '';
-            const fBiz = document.getElementById('filter-logs-business') ? document.getElementById('filter-logs-business').value : '';
-            const fRunner = document.getElementById('filter-logs-runner') ? document.getElementById('filter-logs-runner').value : '';
-            const fDate = document.getElementById('filter-logs-date') ? document.getElementById('filter-logs-date').value : '';
-
-            const f = globalLogs.filter(i => {
-                const matchArea = !fA || i.area === fA;
-                const matchPhase = !fPhase || i.phase === fPhase;
-                const matchBiz = !fBiz || i.business_name === fBiz;
-                const matchRunner = !fRunner || i.runner_name === fRunner;
-                const matchSearch = (i.business_name || '').toLowerCase().includes(s) || (i.runner_name || '').toLowerCase().includes(s) || (i.kit_id || '').toLowerCase().includes(s);
-                
-                let matchDate = true;
-                if (fDate) {
-                    const logDateStr = getLocalDateStr(i.created_at);
-                    matchDate = (logDateStr === fDate);
-                }
-
-                return matchArea && matchPhase && matchBiz && matchRunner && matchSearch && matchDate;
-            });
-
-            document.getElementById('table-logs').innerHTML = f.map(i => {
+            // This is already one fully filtered server page. Filtering again here
+            // would create sparse/empty pages and disagree with the server count.
+            if (!globalLogs.length) {
+                document.getElementById('table-logs').innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada transaksi sesuai filter.</td></tr>';
+                return;
+            }
+            document.getElementById('table-logs').innerHTML = globalLogs.map(i => {
                 const isDamaged = i.device_condition === 'Damaged';
                 const conditionBadge = i.device_condition ? `
                     <span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase border ${isDamaged ? 'bg-red-50 text-red-600 border-red-200' : 'bg-emerald-50 text-emerald-600 border-emerald-200'}">
