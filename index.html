@@ -681,7 +681,7 @@
                     </select>
                     <button onclick="fetchKits(true)" class="bg-slate-100 text-slate-600 px-3 rounded-lg border border-slate-200 hover:bg-slate-200 transition"><i class="fa-solid fa-rotate-right"></i></button>
                     
-                    <button onclick="openManualDeployModal()" class="bg-amber-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-amber-600 shadow-md transition"><i class="fa-solid fa-truck-fast mr-1"></i> Manual Override</button>
+                    <button onclick="openManualDeployModal()" class="bg-amber-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-amber-600 shadow-md transition"><i class="fa-solid fa-truck-fast mr-1"></i> Manual Override<span id="deploy-selection-count"></span></button>
                     
                     <button onclick="showModal('modal-import')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 shadow-md transition"><i class="fa-solid fa-file-excel mr-1"></i> Import</button>
                     <button type="button" id="btn-export-kits" onclick="exportAssetAllocationToExcel()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 shadow-md transition disabled:opacity-60 disabled:cursor-wait" title="Export all matching kits across every page, using Region, Recipe, SDR and search filters"><i class="fa-solid fa-file-excel mr-1"></i> Export Excel</button>
@@ -703,7 +703,7 @@
                            <thead class="bg-slate-100 sticky top-0 z-10 shadow-sm">
                                 <tr class="text-[10px] uppercase tracking-widest text-slate-500">
                                     <th class="p-4 w-10">
-                                        <input type="checkbox" id="kit-master-checkbox" onclick="toggleSelectAllKits(this)" class="rounded border-slate-300">
+                                        <input type="checkbox" id="kit-master-checkbox" aria-label="Pilih semua kit di halaman ini" onclick="toggleSelectAllKits(this)" class="rounded border-slate-300">
                                     </th>
                                     <th class="p-4 font-black">Kit ID & Recipe</th>
                                     <th class="p-4 font-black">Current Location</th>
@@ -781,36 +781,75 @@
         </div>
     </main>
 
-    <div id="modal-manual-deploy" class="fixed inset-0 z-50 bg-slate-900/60 hidden-view flex-col justify-center items-center backdrop-blur-sm p-4">
-        <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
-            <button onclick="closeModal('modal-manual-deploy')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="font-black text-xl mb-6 text-amber-600 border-b pb-3"><i class="fa-solid fa-truck-fast mr-2"></i>Manual Allocation</h3>
-            <form id="form-manual-deploy" class="space-y-4">
-                <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-800 font-bold mb-4">WARNING: This bypasses mobile app validation. Use only for corrections.</div>
+    <div id="modal-manual-deploy" role="dialog" aria-modal="true" aria-labelledby="deploy-title" class="fixed inset-0 z-50 bg-slate-900/60 hidden-view flex-col justify-center items-center backdrop-blur-sm p-3">
+        <div class="bg-white w-full max-w-2xl max-h-[94vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
                 <div>
-                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Target Area *</label>
-                    <select id="deploy-area" class="w-full p-2 border border-slate-300 rounded-lg outline-none text-xs global-area-dropdown" required></select>
+                    <h3 id="deploy-title" class="font-black text-lg text-slate-800"><i class="fa-solid fa-truck-fast mr-2 text-amber-500"></i>Manual Override</h3>
+                    <div id="deploy-step" class="text-xs text-slate-500 mt-1">Pilih kit dan tujuan</div>
                 </div>
-                <div>
-                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Action Type *</label>
-                    <select id="deploy-phase" class="w-full p-2 border border-slate-300 rounded-lg outline-none text-xs font-bold text-blue-600" required onchange="toggleDeployBiz()">
-                        <option value="Phase 1">Deploy to Merchant (Phase 1)</option>
-                        <option value="Phase 4">Force Return to Warehouse (Phase 4)</option>
-                    </select>
+                <button type="button" id="deploy-close" aria-label="Tutup Manual Override" onclick="closeManualOverride()" class="p-2 text-slate-400 hover:text-slate-800 disabled:opacity-30"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="form-manual-deploy" class="flex flex-col min-h-0">
+                <div class="overflow-y-auto px-5 py-4">
+                    <fieldset id="deploy-fields" class="space-y-4 min-w-0">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <label class="block text-xs font-bold text-slate-700">Area
+                                <select id="deploy-area" class="global-area-dropdown block mt-1 w-full p-2.5 border border-slate-300 rounded-lg bg-white disabled:bg-slate-50 text-sm" required></select>
+                            </label>
+                            <label class="block text-xs font-bold text-slate-700">Tindakan
+                                <select id="deploy-phase" class="block mt-1 w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-bold text-blue-700" required>
+                                    <option value="Phase 1">Phase 1 · Ke merchant</option>
+                                    <option value="Phase 4">Phase 4 · Ke Warehouse</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="deploy-biz-container" class="grid gap-3 sm:grid-cols-2">
+                            <label class="block text-xs font-bold text-slate-700">Merchant tujuan
+                                <select id="deploy-business" class="block mt-1 w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm" required></select>
+                            </label>
+                            <label class="block text-xs font-bold text-slate-700">SDR
+                                <select id="deploy-sdr" class="block mt-1 w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm" required></select>
+                            </label>
+                        </div>
+                        <div id="deploy-options-error" class="hidden-view text-xs text-red-700">Daftar merchant atau SDR gagal dimuat. <button type="button" onclick="loadManualDestinations()" class="underline font-bold">Coba lagi</button></div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="deploy-kit-ids" class="text-xs font-bold text-slate-700">Daftar Kit ID</label>
+                                <span class="text-xs font-bold text-blue-700" id="deploy-count" aria-live="polite"></span>
+                            </div>
+                            <textarea id="deploy-kit-ids" rows="5" spellcheck="false" required class="w-full p-3 border border-slate-300 rounded-lg font-mono text-sm leading-6 uppercase focus:border-blue-500" placeholder="IPIN00004&#10;IPIN00005"></textarea>
+                            <p class="mt-1 text-xs text-slate-500">Tempel satu kolom dari Excel atau pisahkan ID dengan koma. Maksimal 200 kit dari satu area.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="deploy-find" type="search" aria-label="Cari kit lain di area ini" list="deploy-kit-list" autocomplete="off" placeholder="Cari Kit ID lain di area ini" class="flex-1 min-w-0 p-2.5 rounded-lg border border-slate-300 text-sm">
+                            <datalist id="deploy-kit-list"></datalist>
+                            <button id="deploy-add" type="button" onclick="addManualKit()" class="px-4 rounded-lg bg-blue-50 font-bold text-blue-700 text-xs hover:bg-blue-100">+ Tambah</button>
+                        </div>
+                        <p id="deploy-hint" class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900"></p>
+                    </fieldset>
+                    <div id="deploy-preview" class="hidden-view space-y-3">
+                        <div id="deploy-summary" class="p-3 bg-blue-50 text-blue-900 text-sm font-bold rounded-lg break-words"></div>
+                        <div id="deploy-upload-note" class="hidden-view text-xs text-slate-600">Centang Upload SD untuk menambah 1 SD Count per kit. Kosongkan jika tidak ada upload.</div>
+                        <div class="overflow-auto max-h-[43vh] border border-slate-200 rounded-lg">
+                            <table class="w-full text-xs text-left">
+                                <thead class="sticky top-0 bg-slate-100 text-slate-600"><tr>
+                                    <th class="p-3">Kit ID</th><th class="p-3">Lokasi sekarang</th><th class="p-3">Perubahan</th>
+                                    <th class="p-3 hidden-view" id="deploy-upload-head"><label class="flex items-center gap-2 whitespace-nowrap"><input id="deploy-all-uploads" type="checkbox" onchange="toggleManualUploads(this.checked)">Upload SD</label></th>
+                                </tr></thead>
+                                <tbody id="deploy-rows" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                        <div id="deploy-totals" class="text-xs font-bold text-slate-600"></div>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Kit ID *</label>
-                    <input list="deploy-kit-list" id="deploy-kit-id" autocomplete="off" placeholder="Type or Select Kit ID..." class="w-full p-2 border border-slate-300 rounded-lg outline-none text-xs uppercase font-bold" required>
-                    <datalist id="deploy-kit-list"></datalist>
-                </div>
-                <div id="deploy-biz-container">
-                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Destination Merchant *</label>
-                    <select id="deploy-business" class="w-full p-2 border border-slate-300 rounded-lg outline-none text-xs">
-                        <option value="">-- Select Area First --</option>
-                    </select>
-                </div>
-                <div class="flex justify-end pt-4">
-                    <button type="submit" class="w-full px-6 py-3 bg-amber-500 text-white font-bold rounded-lg hover:bg-amber-600 shadow-md">Execute Override</button>
+                <div class="border-t border-slate-200 px-5 py-4">
+                    <div role="alert" id="deploy-message" class="text-xs font-semibold text-red-700 break-words max-h-24 overflow-auto empty:hidden mb-3"></div>
+                    <div class="flex gap-3 justify-end">
+                        <button type="button" id="deploy-back" onclick="editManualOverride()" class="hidden-view px-4 py-2.5 border border-slate-300 font-bold text-slate-600 text-sm rounded-lg disabled:opacity-50">Ubah</button>
+                        <button type="submit" id="deploy-review" class="px-5 py-2.5 bg-amber-500 text-white text-sm font-bold rounded-lg hover:bg-amber-600 disabled:opacity-50">Tinjau kit</button>
+                        <button type="button" id="deploy-execute" onclick="executeManualOverride()" class="hidden-view px-5 py-2.5 bg-amber-500 text-white text-sm font-bold rounded-lg hover:bg-amber-600 disabled:opacity-50">Proses</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -3493,7 +3532,7 @@ function renderLogs() {
                 return `
                 <tr class="hover:bg-slate-50 border-b border-slate-100 ${i.current_status === 'Damaged' ? 'bg-red-50/30' : ''}">
                     <td class="p-4">
-                        <input type="checkbox" class="kit-checkbox rounded border-slate-300" value="${i.id}" onchange="updateKitSelection()">
+                        <input type="checkbox" class="kit-checkbox rounded border-slate-300" aria-label="Pilih kit ${escapeAssetText(i.kit_id)}" value="${i.id}" onchange="updateKitSelection()">
                     </td>
                     <td class="p-4">
                         <div class="font-black">${i.kit_id}</div>
@@ -3552,7 +3591,7 @@ function renderLogs() {
                     <td class="p-4 whitespace-nowrap">${new Date(i.created_at).toLocaleString('en-US')}</td>
                     <td class="p-4 font-bold text-slate-800">${i.admin_email}</td>
                     <td class="p-4"><span class="px-2 py-1 bg-amber-100 text-amber-800 rounded font-black tracking-widest uppercase">${i.action_type}</span></td>
-                    <td class="p-4 text-slate-600 italic">${i.description}</td>
+                    <td class="p-4 text-slate-600 italic">${escapeHTML(i.description)}</td>
                 </tr>
             `).join(''); 
         }
@@ -3972,116 +4011,388 @@ async function resolveSD(logId, type, variance) {
         }
 
         // --- Manual Deploy Kit ---
-        function openManualDeployModal() {
-            document.getElementById('form-manual-deploy').reset();
-            document.getElementById('deploy-kit-list').innerHTML = ''; 
-            document.getElementById('deploy-business').innerHTML = `<option value="">-- Select Area First --</option>`;
-            toggleDeployBiz(); 
-            showModal('modal-manual-deploy');
+        const deployEl = name => document.getElementById('deploy-' + name);
+        const manualOverride = {
+            revision: 0, optionsRequest: 0, searchRequest: 0, searchTimer: null,
+            known: new Map(), suggestions: new Map(), plan: null, saving: false, optionsArea: ''
+        };
+
+        function parseManualKitIds(text) {
+            return [...new Set(text.split(/[\r\n\t,;]+/).map(id => id.trim().toUpperCase()).filter(Boolean))];
         }
 
-        document.getElementById('deploy-area').addEventListener('change', async () => {
-            const area = document.getElementById('deploy-area').value;
-            const kitInput = document.getElementById('deploy-kit-id');
-            const kitList = document.getElementById('deploy-kit-list');
-            const bizSelect = document.getElementById('deploy-business');
-            
-            kitInput.value = ''; 
+        function manualInput() {
+            const phase = deployEl('phase').value;
+            return {
+                area: deployEl('area').value, phase,
+                business: phase === 'Phase 1' ? deployEl('business').value : null,
+                sdr: phase === 'Phase 1' ? deployEl('sdr').value.trim() : null,
+                ids: parseManualKitIds(deployEl('kit-ids').value)
+            };
+        }
 
-            if(!area) {
-                kitList.innerHTML = '';
-                bizSelect.innerHTML = `<option value="">-- Select Area First --</option>`;
+        function manualKitCount() {
+            const raw = deployEl('kit-ids').value;
+            const count = parseManualKitIds(raw).length;
+            const repeats = raw.split(/[\r\n\t,;]+/).filter(value => value.trim()).length - count;
+            deployEl('count').textContent = count + ' kit' + (repeats ? ' · ' + repeats + ' ID berulang dihitung sekali' : '');
+        }
+
+        function setManualStep(preview) {
+            deployEl('fields').disabled = preview;
+            for (const name of ['fields','review']) deployEl(name).classList.toggle('hidden-view',preview);
+            for (const name of ['preview','execute','back']) deployEl(name).classList.toggle('hidden-view',!preview);
+            deployEl('step').textContent = preview ? 'Periksa lokasi dan perubahan setiap kit' : 'Pilih kit dan tujuan';
+            deployEl('message').textContent = '';
+            deployEl('review').disabled = false;
+            deployEl('review').textContent = 'Tinjau kit';
+            deployEl('execute').disabled = false;
+            deployEl('back').disabled = false;
+            deployEl('close').disabled = false;
+        }
+
+        function editManualOverride() {
+            if (manualOverride.saving || manualOverride.plan?.submitted) return;
+            manualOverride.revision++;
+            manualOverride.plan = null;
+            setManualStep(false);
+            manualKitCount();
+        }
+
+        function closeManualOverride() {
+            if (manualOverride.saving) return;
+            if (manualOverride.plan?.submitted && !confirm('Hasil belum terkonfirmasi. Tutup dan periksa Activity Logs sebelum membuat transaksi baru?')) return;
+            manualOverride.revision++;
+            manualOverride.optionsRequest++;
+            manualOverride.searchRequest++;
+            if (manualOverride.searchTimer) clearTimeout(manualOverride.searchTimer);
+            manualOverride.plan = null;
+            closeModal('modal-manual-deploy');
+        }
+
+        function openManualDeployModal() {
+            if (manualOverride.saving) return;
+            const selected = Array.from(document.querySelectorAll('.kit-checkbox:checked'), cb => String(cb.value));
+            const byId = new Map(globalKits.map(k => [String(k.id),k]));
+            const kits = selected.map(id => byId.get(id));
+            if (kits.some(k => !k?.kit_id) || new Set(kits.map(k => k.area_name)).size > 1) {
+                alert('Pilih kit dari satu area yang sama. Perbarui daftar jika ada kit yang sudah berubah.');
                 return;
             }
-
-            const { data: areaKits } = await db.from('master_kits').select('kit_id').eq('area_name', area).eq('current_status', 'Good');
-            const kits = areaKits || [];
-            kitList.innerHTML = kits.map(k => `<option value="${k.kit_id}">${k.kit_id}</option>`).join('');
-
-            const biz = globalBusinesses.filter(b => b.area_name === area);
-            bizSelect.innerHTML = `<option value="">-- Select Merchant --</option>` + biz.map(b => `<option value="${b.business_name}">${b.business_name}</option>`).join('');
-        });
-
-        function toggleDeployBiz() {
-            const phase = document.getElementById('deploy-phase').value;
-            const container = document.getElementById('deploy-biz-container');
-            const bizSelect = document.getElementById('deploy-business');
-            if (phase === 'Phase 1') {
-                container.classList.remove('hidden-view');
-                bizSelect.required = true;
-            } else {
-                container.classList.add('hidden-view');
-                bizSelect.required = false;
+            document.getElementById('form-manual-deploy').reset();
+            manualOverride.known.clear();
+            manualOverride.suggestions.clear();
+            manualOverride.optionsArea = '';
+            manualOverride.plan = null;
+            for (const kit of kits) {
+                const code = kit.kit_id.trim().toUpperCase();
+                if (!code || /[,;\t\r\n]/.test(code) || manualOverride.known.has(code)) {
+                    alert('Ada Kit ID yang ambigu. Periksa kode kit sebelum memproses.');
+                    return;
+                }
+                // Preserve the exact stored value and primary key, including legacy leading whitespace.
+                manualOverride.known.set(code,kit);
             }
-            document.getElementById('deploy-area').dispatchEvent(new Event('change'));
+            const areas = getAdminAreas();
+            const preferred = kits[0]?.area_name || document.getElementById('filter-kits-area').value ||
+                (areas.length === 1 && areas[0] !== 'All' ? areas[0] : '');
+            if (preferred) deployEl('area').value = preferred;
+            deployEl('kit-ids').value = Array.from(manualOverride.known.keys()).join('\n');
+            deployEl('kit-list').innerHTML = '';
+            editManualOverride();
+            showModal('modal-manual-deploy');
+            return toggleDeployBiz();
         }
 
-        document.getElementById('form-manual-deploy').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const admin = JSON.parse(localStorage.getItem('admin_user'));
-            const phase = document.getElementById('deploy-phase').value;
-            const biz = phase === 'Phase 1' ? document.getElementById('deploy-business').value : 'Warehouse';
-            const kitId = document.getElementById('deploy-kit-id').value.toUpperCase(); 
-            
-            const { data: kitMasterData } = await db.from('master_kits').select('*').eq('kit_id', kitId).single();
-            if(!kitMasterData) { alert("Error: Kit ID tidak ditemukan di server atau ejaan salah!"); return; }
-            const kitMaster = kitMasterData;
-
-            const currentLoc = (!kitMaster.last_location || kitMaster.last_location.toLowerCase() === 'warehouse') ? { loc: 'Warehouse', isOffice: true } : { loc: kitMaster.last_location, isOffice: false };
-            let payload = [];
-
-            if (phase === 'Phase 1' && !currentLoc.isOffice && currentLoc.loc !== biz) {
-                payload.push({
-                    area: kitMaster.area_name,
-                    phase: 'Phase 4',
-                    runner_name: admin.runner_name || 'System Admin',
-                    business_name: currentLoc.loc, 
-                    kit_id: kitId,
-                    kit_type: kitMaster.kit_type,
-                    device_condition: 'Good',
-                    missing_or_issue: `Auto-Phase 4 (Ditarik otomatis dari ${currentLoc.loc} sebelum dipindah ke ${biz})`
-                });
+        async function manualAreaNames(table, field, area, version) {
+            const values = new Set();
+            for (let start = 0; ; start += 500) {
+                const {data,error} = await db.from(table).select(field).eq('area_name',area)
+                    .order(field).order('id').range(start,start+499);
+                if (version !== manualOverride.optionsRequest) return [];
+                if (error || !Array.isArray(data)) throw error || new Error('Daftar tidak lengkap.');
+                for (const row of data) if (row[field]?.trim()) values.add(row[field]);
+                if (data.length < 500) return [...values];
             }
+        }
 
-            payload.push({
-                area: document.getElementById('deploy-area').value,
-                phase: phase,
-                runner_name: admin.runner_name || 'System Admin',
-                business_name: biz,
-                kit_id: kitId,
-                kit_type: kitMaster.kit_type,
-                device_condition: 'Good',
-                missing_or_issue: 'Manual allocation/override by Admin'
-            });
+        async function loadManualDestinations() {
+            const area = deployEl('area').value;
+            const version = ++manualOverride.optionsRequest;
+            const business = deployEl('business'), sdr = deployEl('sdr');
+            deployEl('options-error').classList.add('hidden-view');
+            if (manualOverride.optionsArea && manualOverride.optionsArea === area) return;
+            manualOverride.optionsArea = '';
+            business.innerHTML = sdr.innerHTML = '<option value="">' + (area ? 'Memuat…' : 'Pilih area dahulu') + '</option>';
+            if (!area || deployEl('phase').value !== 'Phase 1') return;
+            const options = (label,names) => '<option value="">Pilih ' + label + '</option>' +
+                names.map(name => '<option value="' + escapeHTML(name) + '">' + escapeHTML(name) + '</option>').join('');
+            try {
+                const [businesses,sdrs] = await Promise.all([
+                    manualAreaNames('master_businesses','business_name',area,version),
+                    manualAreaNames('master_sdrs','sdr_name',area,version)
+                ]);
+                if (version !== manualOverride.optionsRequest || deployEl('area').value !== area) return;
+                business.innerHTML = options('merchant',businesses);
+                sdr.innerHTML = options('SDR',sdrs);
+                manualOverride.optionsArea = area;
+                if (!businesses.length || !sdrs.length) deployEl('message').textContent = 'Area ini belum memiliki ' +
+                    (!businesses.length ? 'merchant' : 'SDR') + ' terdaftar untuk Phase 1.';
+            } catch (error) {
+                if (version !== manualOverride.optionsRequest) return;
+                business.innerHTML = sdr.innerHTML = '<option value="">Gagal memuat</option>';
+                deployEl('options-error').classList.remove('hidden-view');
+            }
+        }
 
-            await db.from('transactions').insert(payload);
+        function toggleDeployBiz() {
+            const deploy = deployEl('phase').value === 'Phase 1';
+            deployEl('biz-container').classList.toggle('hidden-view',!deploy);
+            deployEl('business').required = deployEl('sdr').required = deploy;
+            deployEl('hint').textContent = deploy
+                ? 'Semua kit dikirim ke merchant dan SDR yang dipilih. Kit di merchant lain otomatis dikembalikan dulu lewat Phase 4.'
+                : 'Semua kit langsung kembali ke Warehouse. Last SDR dan kondisi kit tetap tersimpan. Pilih Upload SD per kit saat meninjau.';
+            return loadManualDestinations();
+        }
 
-            const deploymentStatus =
-    phase === 'Phase 1'
-        ? 'Deployed'
-        : 'Available';
+        function addManualKit() {
+            const query = deployEl('find').value.trim().toUpperCase();
+            if (!query) return;
+            const match = manualOverride.suggestions.get(query);
+            if (match && !manualOverride.known.has(query)) manualOverride.known.set(query,match);
+            manualOverride.suggestions.clear();
+            const ids = parseManualKitIds(deployEl('kit-ids').value + '\n' + query);
+            deployEl('kit-ids').value = ids.join('\n');
+            deployEl('find').value = '';
+            deployEl('kit-list').innerHTML = '';
+            manualOverride.searchRequest++;
+            editManualOverride();
+            deployEl('find').focus();
+        }
 
-const updateData = {
-    last_location: biz,
-    status_deployment: deploymentStatus,
-    business_name: deploymentStatus === 'Deployed'
-        ? biz
-        : null
-};
-
-const { error: updateError } = await db
-    .from('master_kits')
-    .update(updateData)
-    .eq('kit_id', kitId);
-
-if (updateError) {
-    console.error("Gagal update master_kits:", updateError);
-}
-            
-            await logAdminAction('MANUAL_ALLOCATION', `Forced ${kitId} to ${phase} at ${biz}`);
-            fetchLogs(true); fetchKits(true); closeModal('modal-manual-deploy');
-            alert("Manual allocation successfully executed!");
+        deployEl('find').addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); addManualKit(); }
         });
+        deployEl('find').addEventListener('input', () => {
+            const area = deployEl('area').value, term = deployEl('find').value.trim();
+            const version = ++manualOverride.searchRequest;
+            if (manualOverride.searchTimer) clearTimeout(manualOverride.searchTimer);
+            if (manualOverride.suggestions.has(term.toUpperCase())) return;
+            manualOverride.suggestions.clear();
+            deployEl('kit-list').innerHTML = '';
+            if (!area || term.length < 2) return;
+            manualOverride.searchTimer = setTimeout(async () => {
+                if (version !== manualOverride.searchRequest) return;
+                try {
+                    const {data,error} = await db.from('master_kits').select('id,kit_id,area_name')
+                        .eq('area_name',area).ilike('kit_id','%' + term.replace(/[%_\\]/g,'\\$&') + '%').order('kit_id').limit(15);
+                    if (error || !data || version !== manualOverride.searchRequest) return;
+                    deployEl('kit-list').innerHTML = data.map(kit => {
+                        const code = kit.kit_id.trim().toUpperCase();
+                        manualOverride.suggestions.set(code,kit);
+                        return '<option value="' + escapeHTML(code) + '"></option>';
+                    }).join('');
+                } catch { /* Direct entry and server-side review remain available. */ }
+            },300);
+        });
+
+        deployEl('area').addEventListener('change', () => {
+            manualOverride.searchRequest++;
+            manualOverride.suggestions.clear();
+            deployEl('find').value = '';
+            deployEl('kit-list').innerHTML = '';
+            editManualOverride();
+            loadManualDestinations();
+        });
+        deployEl('phase').addEventListener('change', () => { editManualOverride(); toggleDeployBiz(); });
+        deployEl('kit-ids').addEventListener('input', editManualOverride);
+        for (const name of ['business','sdr']) deployEl(name).addEventListener('change',editManualOverride);
+        document.getElementById('form-manual-deploy').addEventListener('submit', event => {
+            event.preventDefault();
+            if (!manualOverride.plan) reviewManualOverride();
+        });
+
+        async function reviewManualOverride() {
+            if (manualOverride.saving || manualOverride.plan) return;
+            const input = manualInput();
+            const {area,phase,business,sdr,ids} = input;
+            const version = ++manualOverride.revision;
+            const key = JSON.stringify(input);
+            const current = () => version === manualOverride.revision && key === JSON.stringify(manualInput());
+            const message = deployEl('message');
+            message.textContent = '';
+            const allowed = getAdminAreas();
+            if (!area || !(allowed.includes('All') || allowed.includes(area))) {
+                message.textContent = 'Pilih area yang Anda kelola.'; return;
+            }
+            if (!['Phase 1','Phase 4'].includes(phase) || (phase === 'Phase 1' && (!business || !sdr))) {
+                message.textContent = 'Pilih merchant tujuan dan SDR untuk Phase 1.'; return;
+            }
+            if (deployEl('find').value.trim()) { message.textContent = 'Klik Tambah atau kosongkan kolom pencarian kit dahulu.'; return; }
+            if (!ids.length || ids.length > 200) { message.textContent = 'Masukkan 1 sampai 200 Kit ID berbeda.'; return; }
+            deployEl('review').disabled = true;
+            deployEl('review').textContent = 'Memeriksa kit…';
+            try {
+                const rows = new Map();
+                const codes = ids.map(code => manualOverride.known.get(code)?.kit_id || code);
+                for (let offset=0; offset<codes.length; offset+=40) {
+                    const {data,error} = await db.from('master_kits')
+                        .select('id,kit_id,kit_type,area_name,last_location,current_status,last_sdr_name')
+                        .eq('area_name',area).in('kit_id',codes.slice(offset,offset+40));
+                    if (!current()) return;
+                    if (error || !Array.isArray(data)) throw new Error('Tidak bisa memeriksa kit. Periksa koneksi dan coba lagi.');
+                    for (const kit of data) {
+                        if (kit.area_name !== area || rows.has(kit.kit_id) || kit.id == null) {
+                            throw new Error('Data kit tidak cocok atau ganda. Periksa ' + kit.kit_id + '.');
+                        }
+                        rows.set(kit.kit_id,kit);
+                    }
+                }
+                const missing = codes.filter((code,i) => !rows.has(code) ||
+                    (manualOverride.known.has(ids[i]) && String(manualOverride.known.get(ids[i]).id) !== String(rows.get(code).id)));
+                if (missing.length) throw new Error('Tidak ditemukan di ' + area + ' atau sudah berubah — ' + missing.join(', ') +
+                    '. Periksa area dan Kit ID. Belum ada kit yang diproses.');
+                const kits = codes.map(code => {
+                    const kit = rows.get(code);
+                    const location = (kit.last_location || '').trim();
+                    return {
+                        kit_id: kit.kit_id, id: String(kit.id),
+                        expected_location: !location || location.toLowerCase() === 'warehouse' ? 'Warehouse' : location,
+                        expected_condition: kit.current_status ?? null,
+                        expected_sdr: (kit.last_sdr_name || '').trim() || null, sd_uploaded: 0
+                    };
+                });
+                const plan = {key,area,phase,business,sdr,kits,submitted:null};
+                showManualPreview(plan,rows);
+                manualOverride.plan = plan;
+            } catch (error) {
+                if (current()) message.textContent = error.message || 'Gagal meninjau kit.';
+            } finally {
+                if (version === manualOverride.revision) {
+                    deployEl('review').disabled = false;
+                    deployEl('review').textContent = 'Tinjau kit';
+                }
+            }
+        }
+
+        function showManualPreview(plan, rows) {
+            const {kits,area,phase,business,sdr} = plan;
+            const returning = phase === 'Phase 4';
+            const destination = returning ? 'Warehouse' : business;
+            deployEl('summary').textContent = [area,phase,kits.length + ' kit → ' + destination,sdr && 'SDR ' + sdr].filter(Boolean).join(' · ');
+            deployEl('upload-note').classList.toggle('hidden-view',!returning);
+            deployEl('upload-head').classList.toggle('hidden-view',!returning);
+            deployEl('all-uploads').checked = false;
+            deployEl('all-uploads').indeterminate = false;
+            deployEl('all-uploads').disabled = false;
+            let adjustments = 0, same = 0;
+            deployEl('rows').innerHTML = kits.map((kit,index) => {
+                const origin = kit.expected_location;
+                const transfer = !returning && origin !== 'Warehouse' && origin !== business;
+                if (transfer) adjustments++;
+                if (origin === destination) same++;
+                const action = origin === destination ? 'Sudah di tujuan · tetap catat ' + phase :
+                    (transfer ? 'Phase 4 → Phase 1' : phase + ' → ' + destination);
+                return '<tr><td class="p-3"><strong>' + escapeHTML(kit.kit_id) + '</strong><div class="text-slate-500 mt-1">' +
+                    escapeHTML(rows.get(kit.kit_id).kit_type) + ' · ' + escapeHTML(kit.expected_condition || '—') +
+                    '</div></td><td class="p-3">' + escapeHTML(origin) + '<div class="text-slate-500 mt-1">' +
+                    escapeHTML(kit.expected_sdr || '—') + '</div></td><td class="p-3 font-semibold ' +
+                    (transfer || origin === destination ? 'text-amber-700' : 'text-slate-700') + '">' + escapeHTML(action) + '</td>' +
+                    (returning ? '<td class="p-3"><label class="flex gap-2 items-center cursor-pointer"><input type="checkbox" id="deploy-upload-' +
+                    index + '" aria-label="Upload SD ' + escapeHTML(kit.kit_id) + '" onchange="updateManualUploadCount()">+1</label></td>' : '') + '</tr>';
+            }).join('');
+            plan.totals = [kits.length + adjustments + ' transaksi', adjustments && adjustments + ' Phase 4 otomatis',
+                same && same + ' kit sudah di tujuan'].filter(Boolean).join(' · ');
+            deployEl('totals').textContent = plan.totals + (returning ? ' · SD Count +0' : '');
+            deployEl('execute').textContent = 'Proses ' + phase + ' · ' + kits.length + ' kit';
+            setManualStep(true);
+        }
+
+        function updateManualUploadCount() {
+            const plan = manualOverride.plan;
+            if (!plan || plan.phase !== 'Phase 4' || plan.submitted) return;
+            const count = plan.kits.filter((_,i) => deployEl('upload-' + i).checked).length;
+            deployEl('totals').textContent = plan.totals + ' · SD Count +' + count;
+            deployEl('all-uploads').checked = count === plan.kits.length;
+            deployEl('all-uploads').indeterminate = count > 0 && count < plan.kits.length;
+        }
+
+        function toggleManualUploads(checked) {
+            const plan = manualOverride.plan;
+            if (!plan || plan.phase !== 'Phase 4' || plan.submitted) return;
+            plan.kits.forEach((_,i) => { deployEl('upload-' + i).checked = checked; });
+            updateManualUploadCount();
+        }
+
+        function manualErrorMessage(error) {
+            const [code,kit] = String(error.message || '').split(': ');
+            const explanations = {
+                KIT_CHANGED: 'Data kit berubah setelah ditinjau', KIT_NOT_FOUND_OR_NOT_ALLOWED: 'Kit tidak tersedia',
+                KIT_AREA_NOT_ALLOWED: 'Kit berada di area lain', AMBIGUOUS_KIT_ID: 'Kit ID ganda',
+                MERCHANT_NOT_FOUND_IN_AREA: 'Merchant tidak ditemukan di area ini', SDR_NOT_FOUND_IN_AREA: 'SDR tidak ditemukan di area ini',
+                ADMIN_AREA_NOT_ALLOWED: 'Anda tidak memiliki akses ke area ini', ACTIVE_ADMIN_REQUIRED: 'Akses admin diperlukan',
+                AUTHENTICATION_REQUIRED: 'Silakan login kembali', REQUEST_ID_CONFLICT: 'Periksa riwayat transaksi sebelum mengulangi',
+                INVALID_SD_UPLOAD: 'Pilihan Upload SD tidak valid'
+            };
+            return (explanations[code] || 'Gagal menyimpan transaksi') + (kit && explanations[code] ? ' — ' + kit : '') +
+                '. Tinjau ulang sebelum memproses.';
+        }
+
+        async function executeManualOverride() {
+            const plan = manualOverride.plan;
+            if (!plan || manualOverride.saving) return;
+            if (!plan.submitted && plan.key !== JSON.stringify(manualInput())) {
+                editManualOverride();
+                deployEl('message').textContent = 'Pilihan berubah. Tinjau kembali daftar kit.';
+                return;
+            }
+            // Reuse the exact request after a lost response, even if the server already committed.
+            if (!plan.submitted) {
+                plan.submitted = {
+                    p_request_id: crypto.randomUUID(), p_area: plan.area, p_phase: plan.phase,
+                    p_business: plan.business, p_sdr: plan.sdr,
+                    p_kits: plan.kits.map((kit,index) => ({...kit,sd_uploaded:
+                        plan.phase === 'Phase 4' && deployEl('upload-' + index).checked ? 1 : 0}))
+                };
+            }
+            manualOverride.saving = true;
+            for (const name of ['back','close','execute','all-uploads']) deployEl(name).disabled = true;
+            if (plan.phase === 'Phase 4') plan.kits.forEach((_,i) => { deployEl('upload-' + i).disabled = true; });
+            deployEl('execute').textContent = 'Memproses…';
+            deployEl('message').textContent = '';
+            let result;
+            try {
+                const {data,error} = await db.rpc('admin_bulk_kit_override',plan.submitted);
+                if (error && /^[A-Z0-9]{5}$/.test(error.code || '')) {
+                    manualOverride.saving = false;
+                    plan.submitted = null;
+                    editManualOverride();
+                    deployEl('message').textContent = manualErrorMessage(error);
+                    return;
+                }
+                if (error || data?.request_id !== plan.submitted.p_request_id || data?.kit_count !== plan.kits.length) {
+                    throw new Error('Unconfirmed result');
+                }
+                result = data;
+            } catch {
+                manualOverride.saving = false;
+                deployEl('close').disabled = deployEl('execute').disabled = false;
+                deployEl('execute').textContent = 'Periksa dan coba lagi';
+                deployEl('message').textContent = 'Hasil belum terkonfirmasi. Coba lagi dengan permintaan yang sama agar transaksi tidak terduplikasi.';
+                return;
+            }
+            manualOverride.plan = null;
+            manualOverride.saving = false;
+            logCacheKey = null;
+            globalAdminLogs = [];
+            document.querySelectorAll('.kit-checkbox:checked').forEach(cb => { cb.checked = false; });
+            updateKitSelection();
+            closeManualOverride();
+            const message = plan.phase + ' berhasil untuk ' + result.kit_count + ' kit ke ' + (plan.business || 'Warehouse') + '.';
+            const refreshed = await fetchKits(true).catch(() => false);
+            alert(message + (refreshed === false ? ' Perubahan tersimpan. Klik Refresh untuk memuat daftar terbaru.' : ''));
+        }
+
 
         // --- Users ---
         function openAddUserModal() { 
@@ -4312,6 +4623,11 @@ console.log(authError);
             const selected = document.querySelectorAll('.kit-checkbox:checked');
             const btnDelete = document.getElementById('btn-delete-kits');
             const countLabel = document.getElementById('selected-kit-count');
+            document.getElementById('deploy-selection-count').textContent = selected.length ? ' (' + selected.length + ')' : '';
+            const master = document.getElementById('kit-master-checkbox');
+            const total = document.querySelectorAll('.kit-checkbox').length;
+            master.checked = total > 0 && selected.length === total;
+            master.indeterminate = selected.length > 0 && selected.length < total;
             
             if (selected.length > 0) {
                 btnDelete.classList.remove('hidden');
