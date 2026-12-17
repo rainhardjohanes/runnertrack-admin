@@ -1095,28 +1095,75 @@
         </div>
     </div>
 
-    <div id="modal-kit" class="fixed inset-0 z-50 bg-slate-900/60 hidden-view flex-col justify-center items-center backdrop-blur-sm p-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl relative">
-            <button onclick="closeModal('modal-kit')" class="absolute top-4 right-4 text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="font-black text-xl mb-6 border-b pb-3">Register Barcode</h3>
-            <form id="form-kit" class="space-y-4">
+    <div id="modal-kit" role="dialog" aria-modal="true" aria-labelledby="register-title" class="fixed inset-0 z-50 bg-slate-900/60 hidden-view flex-col justify-center items-center backdrop-blur-sm p-3">
+        <div class="w-full max-w-xl max-h-[94vh] flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div class="flex justify-between items-center gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
-                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Area *</label>
-                    <select id="input-kit-area" class="w-full p-3 border border-slate-300 rounded-lg outline-none text-sm global-area-dropdown" required></select>
+                    <h3 id="register-title" class="text-lg font-black text-slate-800"><i class="fa-solid fa-barcode text-blue-600 mr-2"></i>Register New</h3>
+                    <p id="register-step" class="mt-1 text-xs text-slate-500">Daftarkan hingga 200 kit dengan area dan resep yang sama.</p>
                 </div>
-                <div>
-                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Recipe Type *</label>
-                    <select id="input-kit-type-dropdown" class="w-full p-3 border border-slate-300 rounded-lg outline-none text-sm" required></select>
+                <button type="button" id="register-close" aria-label="Tutup pendaftaran kit" onclick="closeKitRegistration()" class="text-slate-400 hover:text-slate-800 p-2 disabled:opacity-40"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="form-kit" class="flex flex-col min-h-0">
+                <div class="overflow-y-auto p-5">
+                    <fieldset id="register-fields" class="min-w-0 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="min-w-0 text-xs font-bold text-slate-700">Area
+                                <select id="input-kit-area" class="global-area-dropdown block w-full mt-1.5 p-2.5 bg-white disabled:bg-slate-50 text-sm rounded-lg border border-slate-300" required></select>
+                            </label>
+                            <label class="min-w-0 text-xs font-bold text-slate-700">Resep
+                                <select id="input-kit-type-dropdown" class="block w-full mt-1.5 p-2.5 bg-white rounded-lg border border-slate-300 text-sm" required></select>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Cara memasukkan Kit ID">
+                            <button type="button" id="register-mode-list" aria-pressed="true" onclick="changeKitEntryMode('list')" class="text-xs font-bold px-2 py-2.5 rounded-lg text-slate-500 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm">Daftar Kit ID</button>
+                            <button type="button" id="register-mode-series" aria-pressed="false" onclick="changeKitEntryMode('series')" class="text-xs font-bold px-2 py-2.5 rounded-lg text-slate-500 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm">Nomor berurutan</button>
+                        </div>
+                        <div id="register-list">
+                            <label for="input-kit-id" class="block mb-1.5 text-xs font-bold text-slate-700">Kit ID / Barcode</label>
+                            <textarea id="input-kit-id" spellcheck="false" autocomplete="off" rows="5" required placeholder="IPIN00004&#10;IPIN00005&#10;IPIN00006" class="block w-full p-3 border border-slate-300 rounded-lg text-sm font-mono leading-6 uppercase focus:border-blue-500"></textarea>
+                            <p class="text-xs text-slate-500 mt-2">Ketik satu ID atau tempel satu kolom dari Excel tanpa judul. Pisahkan ID dengan baris baru atau koma.</p>
+                        </div>
+                        <div id="register-series" class="hidden-view">
+                            <div class="grid grid-cols-3 gap-3">
+                                <label class="col-span-2 min-w-0 text-xs font-bold text-slate-700">Kit ID awal
+                                    <input id="register-first" type="text" autocomplete="off" spellcheck="false" placeholder="IPIN00004" class="block mt-1.5 w-full p-2.5 rounded-lg border border-slate-300 text-sm uppercase font-mono" disabled>
+                                </label>
+                                <label class="min-w-0 text-xs font-bold text-slate-700">Jumlah kit
+                                    <input id="register-quantity" type="number" min="1" max="200" step="1" inputmode="numeric" placeholder="10" class="block mt-1.5 w-full p-2.5 rounded-lg border border-slate-300 text-sm" disabled>
+                                </label>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">Contoh, 3 kit mulai dari IPIN00004 akan menghasilkan IPIN00004 sampai IPIN00006.</p>
+                        </div>
+                        <div id="register-count" class="bg-blue-50 rounded-lg py-2.5 px-3 font-bold text-blue-800 text-xs break-words" role="status"></div>
+                    </fieldset>
+                    <div id="register-preview" class="hidden-view space-y-3">
+                        <div class="rounded-xl bg-blue-50 px-4 py-3 text-blue-950">
+                            <div id="register-summary" class="font-bold break-words"></div>
+                            <div class="text-xs text-blue-800 mt-1">Lokasi awal Warehouse · Kondisi Good</div>
+                        </div>
+                        <p id="register-skipped" class="empty:hidden text-xs text-slate-600"></p>
+                        <p id="register-history" class="empty:hidden text-xs text-amber-900 bg-amber-50 border border-amber-200 p-3 rounded-lg break-words max-h-28 overflow-auto"></p>
+                        <div class="border border-slate-200 rounded-xl max-h-[38vh] overflow-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="sticky top-0 bg-slate-100 text-slate-600"><tr><th class="px-3 py-2.5">Kit ID</th><th class="px-3 py-2.5 text-right">Status</th></tr></thead>
+                                <tbody id="register-rows" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Kit ID Barcode *</label>
-                    <input type="text" id="input-kit-id" class="w-full p-3 border border-slate-300 rounded-lg outline-none text-sm font-bold uppercase" required>
+                <div class="px-5 py-4 border-t border-slate-200">
+                    <p id="register-message" role="alert" class="empty:hidden mb-3 text-xs font-bold text-red-700 break-words"></p>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" id="register-back" onclick="editKitRegistration()" class="hidden-view px-4 py-2.5 rounded-lg border border-slate-300 font-bold text-slate-600 text-sm disabled:opacity-40">Ubah</button>
+                        <button type="submit" id="register-review" class="px-5 py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg">Tinjau kit</button>
+                        <button type="button" id="register-save" onclick="saveKitRegistration()" class="hidden-view px-5 py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg">Daftarkan kit</button>
+                    </div>
                 </div>
-                <button type="submit" class="w-full px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700">Register Kit</button>
             </form>
         </div>
     </div>
-    
+
     <div id="modal-user" class="fixed inset-0 z-50 bg-slate-900/60 hidden-view flex-col justify-center items-center backdrop-blur-sm p-4">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
             <button onclick="closeModal('modal-user')" class="absolute top-4 right-4 text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -2165,7 +2212,7 @@ function initFOTrackerFilters() {
             if (data) {
                 globalKitTypes = data; 
                 renderKitTypes(); 
-                document.getElementById('input-kit-type-dropdown').innerHTML = `<option value="">-- Choose Recipe --</option>` + data.map(i => `<option value="${i.type_name}">${i.type_name}</option>`).join('');
+                document.getElementById('input-kit-type-dropdown').innerHTML = `<option value="">Pilih resep</option>` + data.map(i => `<option value="${escapeAssetText(i.type_name)}">${escapeAssetText(i.type_name)}</option>`).join('');
                 document.getElementById('edit-kit-type-dropdown').innerHTML = `<option value="">-- Choose Recipe --</option>` + data.map(i => `<option value="${i.type_name}">${i.type_name}</option>`).join('');
                 document.getElementById('filter-kits-type').innerHTML = `<option value="">All Recipes</option>` + data.map(i => `<option value="${i.type_name}">${i.type_name}</option>`).join('');
             } 
@@ -3535,7 +3582,7 @@ function renderLogs() {
                         <input type="checkbox" class="kit-checkbox rounded border-slate-300" aria-label="Pilih kit ${escapeAssetText(i.kit_id)}" value="${i.id}" onchange="updateKitSelection()">
                     </td>
                     <td class="p-4">
-                        <div class="font-black">${i.kit_id}</div>
+                        <div class="font-black">${escapeAssetText(i.kit_id)}</div>
                         <div class="text-[10px] font-bold text-slate-400 uppercase">${escapeAssetText(i.period_sdr ? i.period_recipes.join(' / ') : i.kit_type)} | ${escapeAssetText(i.area_name)}</div>
                     </td>
                     <td class="p-4">
@@ -3971,36 +4018,224 @@ async function resolveSD(logId, type, variance) {
             }
         });
 
-        // --- Kits (Individual) ---
-        function openAddKitModal() { 
-            document.getElementById('form-kit').reset(); 
-            showModal('modal-kit'); 
+        // --- Register Kits ---
+        const kitRegistration = { mode:'list', version:0, plan:null, saving:false };
+        const regEl = id => document.getElementById('register-' + id);
+        const kitAreaInput = document.getElementById('input-kit-area');
+        const kitRecipeInput = document.getElementById('input-kit-type-dropdown');
+        const kitIdInput = document.getElementById('input-kit-id');
+
+        function readRegistrationIds() {
+            let codes;
+            if (kitRegistration.mode === 'series') {
+                const first = regEl('first').value.trim().toUpperCase();
+                const quantity = Number(regEl('quantity').value);
+                const parts = first.match(/^(.*?)([0-9]+)$/);
+                if (!parts) throw new Error('Kit ID awal harus berakhir dengan angka, misalnya IPIN00004.');
+                if (!Number.isInteger(quantity) || quantity < 1 || quantity > 200) {
+                    throw new Error('Masukkan jumlah kit antara 1 dan 200.');
+                }
+                // Never round a long barcode or drop the zeros at the start of its numeric suffix.
+                const start = BigInt(parts[2]);
+                codes = Array.from({length:quantity}, (_,i) =>
+                    parts[1] + String(start + BigInt(i)).padStart(parts[2].length,'0'));
+            } else {
+                codes = kitIdInput.value.split(/[\r\n,;\t]+/).map(id => id.trim().toUpperCase()).filter(Boolean);
+            }
+            if (codes.some(id => /^(KIT[ _-]?ID( BARCODE)?|BARCODE|RECIPE TYPE|AREA NAME)$/.test(id))) {
+                throw new Error('Hapus judul kolom Excel. Masukkan hanya Kit ID.');
+            }
+            if (codes.some(id => /[<>;,\x00-\x1f\x7f-\x9f]/.test(id))) {
+                throw new Error('Periksa Kit ID. Karakter kontrol, tanda < dan > tidak dapat digunakan.');
+            }
+            const ids = [...new Set(codes)];
+            if (ids.length > 200) throw new Error('Maksimal 200 Kit ID berbeda per pendaftaran.');
+            return { ids, repeated: codes.length - ids.length };
         }
 
-        // --- Kits (Individual) ---
-        document.getElementById('form-kit').addEventListener('submit', async (e) => { 
-            e.preventDefault(); 
-            const id = document.getElementById('input-kit-id').value.toUpperCase(); 
-            const area = document.getElementById('input-kit-area').value;
-            const type = document.getElementById('input-kit-type-dropdown').value;
-
-            const { error } = await db.from('master_kits').insert([{
-                area_name: area,
-                kit_id: id,
-                kit_type: type,
-                current_status: 'Good'
-            }]); 
-
-            if (error) {
-                alert("❌ GAGAL MENAMBAHKAN ASET!\n\nPesan Server: " + error.message + "\n\n(Cek kembali, kemungkinan besar Barcode/Kit ID ini sudah terdaftar di sistem)");
-                return; 
+        function showRegistrationCount() {
+            const label = regEl('count');
+            try {
+                const {ids,repeated} = readRegistrationIds();
+                label.textContent = ids.length + ' kit' +
+                    (ids.length && kitRegistration.mode === 'series' ? ' · ' + ids[0] + ' – ' + ids[ids.length-1] : '') +
+                    (repeated ? ' · ' + repeated + ' pengulangan diabaikan' : '');
+            } catch (error) {
+                label.textContent = kitRegistration.mode === 'series' && !regEl('first').value && !regEl('quantity').value
+                    ? 'Isi ID awal dan jumlah kit untuk melihat rentang nomor.' : error.message;
             }
+        }
 
-            await logAdminAction('REGISTER_KIT', `Registered single kit: ${id}`); 
-            fetchKits(true); 
-            e.target.reset(); 
-            closeModal('modal-kit'); 
+        function setRegistrationPreview(visible) {
+            regEl('fields').disabled = visible;
+            for (const name of ['fields','review']) regEl(name).classList.toggle('hidden-view',visible);
+            for (const name of ['preview','back','save']) regEl(name).classList.toggle('hidden-view',!visible);
+            regEl('step').textContent = visible ? 'Periksa resep, area, dan ID sebelum menyimpan.' :
+                'Daftarkan hingga 200 kit dengan area dan resep yang sama.';
+            regEl('message').textContent = '';
+            regEl('review').disabled = false;
+            regEl('review').textContent = 'Tinjau kit';
+            regEl('back').disabled = regEl('close').disabled = false;
+        }
+
+        function editKitRegistration() {
+            if (kitRegistration.saving) return;
+            kitRegistration.version++;
+            kitRegistration.plan = null;
+            setRegistrationPreview(false);
+            showRegistrationCount();
+        }
+
+        function changeKitEntryMode(mode) {
+            if (kitRegistration.saving) return;
+            kitRegistration.mode = mode;
+            const series = mode === 'series';
+            for (const name of ['list','series']) {
+                regEl(name).classList.toggle('hidden-view',mode !== name);
+                regEl('mode-' + name).setAttribute('aria-pressed',String(mode === name));
+            }
+            kitIdInput.disabled = series;
+            regEl('first').disabled = regEl('quantity').disabled = !series;
+            regEl('first').required = regEl('quantity').required = series;
+            editKitRegistration();
+        }
+
+        function openAddKitModal() {
+            if (kitRegistration.saving) return;
+            document.getElementById('form-kit').reset();
+            const area = document.getElementById('filter-kits-area').value;
+            const recipe = document.getElementById('filter-kits-type').value;
+            if (area && globalAreas.some(a => a.area_name === area)) kitAreaInput.value = area;
+            if (recipe && globalKitTypes.some(t => t.type_name === recipe)) kitRecipeInput.value = recipe;
+            changeKitEntryMode('list');
+            showModal('modal-kit');
+            if (!globalKitTypes.length) fetchKitTypes(true);
+        }
+
+        function closeKitRegistration() {
+            if (kitRegistration.saving) return;
+            kitRegistration.version++;
+            kitRegistration.plan = null;
+            closeModal('modal-kit');
+        }
+
+        function registrationInputKey() {
+            return JSON.stringify([kitAreaInput.value, kitRecipeInput.value, kitRegistration.mode,
+                kitIdInput.value, regEl('first').value, regEl('quantity').value]);
+        }
+
+        function registrationError(error, saving) {
+            const messages = {
+                AUTHENTICATION_REQUIRED:'Silakan login kembali.',
+                ACTIVE_ADMIN_REQUIRED:'Pendaftaran memerlukan akun admin aktif.',
+                ADMIN_AREA_NOT_ALLOWED:'Pilih area yang Anda kelola.',
+                AREA_NOT_FOUND:'Area tidak tersedia. Perbarui daftar area.',
+                RECIPE_NOT_FOUND:'Resep tidak tersedia. Perbarui daftar resep.',
+                INVALID_KIT_ID:'Periksa kembali format Kit ID.',
+                DUPLICATE_KIT:'Ada Kit ID yang sama. Periksa kembali daftar.',
+                KIT_ALREADY_EXISTS:'Ada kit yang baru saja terdaftar. Tinjau lagi untuk memeriksa daftar terbaru.'
+            };
+            if (error?.code === '23505') return messages.KIT_ALREADY_EXISTS;
+            if (Object.hasOwn(messages,error?.message)) return messages[error.message];
+            if (!saving) return 'Daftar kit belum bisa diperiksa. Periksa koneksi dan coba lagi.';
+            if (/^[A-Z0-9]{5}$/.test(error?.code || '')) return 'Pendaftaran dibatalkan. Tidak ada kit yang ditambahkan. Tinjau kembali daftar.';
+            return 'Hasil penyimpanan belum terkonfirmasi. Tinjau lagi untuk mengecek ID yang sudah terdaftar.';
+        }
+
+        async function reviewKitRegistration() {
+            if (kitRegistration.saving || kitRegistration.plan || regEl('review').disabled) return;
+            const area = kitAreaInput.value, recipe = kitRecipeInput.value;
+            const access = getAdminAreas(), message = regEl('message');
+            if (!globalAreas.some(a => a.area_name === area) || !(access.includes('All') || access.includes(area))) {
+                message.textContent = 'Pilih area yang Anda kelola.'; return;
+            }
+            if (!globalKitTypes.some(t => t.type_name === recipe)) {
+                message.textContent = 'Pilih satu resep untuk semua kit.'; return;
+            }
+            let entry;
+            try { entry = readRegistrationIds(); }
+            catch (error) { message.textContent = error.message; return; }
+            const {ids,repeated} = entry;
+            if (!ids.length) { message.textContent = 'Masukkan minimal satu Kit ID.'; return; }
+
+            const version = ++kitRegistration.version;
+            const key = registrationInputKey();
+            message.textContent = '';
+            regEl('review').disabled = true;
+            regEl('review').textContent = 'Memeriksa kit…';
+            try {
+                const {data,error} = await db.rpc('admin_register_kits',{
+                    p_area:area, p_recipe:recipe, p_kit_ids:ids, p_preview:true
+                });
+                if (version !== kitRegistration.version || key !== registrationInputKey()) return;
+                if (error || data?.registered_count !== 0 || !Array.isArray(data.existing_ids) ||
+                    data.existing_ids.some(code => !ids.includes(code))) throw error || new Error('Invalid preview');
+                const existing = new Set(data.existing_ids);
+                const fresh = ids.filter(code => !existing.has(code));
+                const historical = fresh.filter(code => data.historical_ids?.includes(code));
+                regEl('summary').textContent = fresh.length + ' kit baru · ' + recipe + ' · ' + area;
+                regEl('skipped').textContent = [existing.size && existing.size + ' ID sudah terdaftar dan dilewati',
+                    repeated && repeated + ' pengulangan diabaikan'].filter(Boolean).join(' · ');
+                regEl('history').textContent = historical.length ?
+                    'ID berikut pernah dipakai dan masih memiliki riwayat transaksi. Pastikan ID ini memang akan digunakan lagi — ' +
+                    historical.join(', ') : '';
+                regEl('rows').innerHTML = ids.map(code =>
+                    '<tr><td class="px-3 py-2.5 font-mono font-bold break-all">' + escapeAssetText(code) +
+                    '</td><td class="px-3 py-2.5 text-right whitespace-nowrap">' +
+                    (existing.has(code) ? '<span class="text-slate-500">Sudah terdaftar · dilewati</span>' :
+                        '<span class="text-emerald-700 font-bold">Baru</span>') + '</td></tr>').join('');
+                regEl('rows').parentElement?.parentElement?.scrollTo(0,0);
+                kitRegistration.plan = {key,area,recipe,fresh};
+                setRegistrationPreview(true);
+                regEl('save').disabled = !fresh.length;
+                regEl('save').textContent = fresh.length ? 'Daftarkan ' + fresh.length + ' kit' : 'Semua ID sudah terdaftar';
+            } catch (error) {
+                if (version === kitRegistration.version) message.textContent = registrationError(error,false);
+            } finally {
+                if (version === kitRegistration.version) {
+                    regEl('review').disabled = false;
+                    regEl('review').textContent = 'Tinjau kit';
+                }
+            }
+        }
+
+        async function saveKitRegistration() {
+            const plan = kitRegistration.plan;
+            if (kitRegistration.saving || !plan?.fresh.length) return;
+            if (plan.key !== registrationInputKey()) {
+                editKitRegistration();
+                regEl('message').textContent = 'Pilihan berubah. Tinjau kembali daftar kit.';
+                return;
+            }
+            kitRegistration.saving = true;
+            regEl('close').disabled = regEl('back').disabled = regEl('save').disabled = true;
+            regEl('save').textContent = 'Menyimpan…';
+            try {
+                const {data,error} = await db.rpc('admin_register_kits',{
+                    p_area:plan.area, p_recipe:plan.recipe, p_kit_ids:plan.fresh, p_preview:false
+                });
+                if (error || data?.registered_count !== plan.fresh.length) throw error || new Error('Unconfirmed result');
+            } catch (error) {
+                kitRegistration.saving = false;
+                editKitRegistration();
+                regEl('message').textContent = registrationError(error,true);
+                return;
+            }
+            // Registration and its audit have committed. A failed table refresh must never retry the insert.
+            kitRegistration.saving = false;
+            globalAdminLogs = [];
+            closeKitRegistration();
+            const refreshed = await fetchKits(true).catch(() => false);
+            alert(plan.fresh.length + ' kit ' + plan.recipe + ' berhasil didaftarkan di ' + plan.area + '.' +
+                (refreshed === false ? ' Data tersimpan. Klik Refresh untuk memuat daftar terbaru.' : ''));
+        }
+
+        document.getElementById('form-kit').addEventListener('submit', event => {
+            event.preventDefault();
+            reviewKitRegistration();
         });
+        for (const el of [kitIdInput, regEl('first'), regEl('quantity')]) el.addEventListener('input',editKitRegistration);
+        for (const el of [kitAreaInput,kitRecipeInput]) el.addEventListener('change',editKitRegistration);
 
         async function repairKit(id) { 
             if(confirm("Confirm repair?")) { 
