@@ -805,9 +805,17 @@
                             </label>
                         </div>
                         <div id="deploy-biz-container" class="grid gap-3 sm:grid-cols-2">
-                            <label class="block text-xs font-bold text-slate-700">Merchant tujuan
-                                <select id="deploy-business" class="block mt-1 w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm" required></select>
-                            </label>
+                            <div class="min-w-0">
+                                <label for="deploy-business" class="block text-xs font-bold text-slate-700">Merchant tujuan</label>
+                                <div class="relative mt-1">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-slate-400 pointer-events-none" aria-hidden="true"></i>
+                                    <input id="deploy-business" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="deploy-business-list" autocomplete="off" spellcheck="false" placeholder="Pilih area dahulu" class="block w-full pl-9 pr-2.5 py-2.5 border border-slate-300 rounded-lg text-sm bg-white disabled:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-amber-400" required disabled>
+                                    <div id="deploy-business-menu" class="hidden-view absolute z-20 inset-x-0 top-full mt-1 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-lg">
+                                        <div id="deploy-business-status" role="status" class="px-3 py-2 text-xs font-medium bg-slate-50 text-slate-600"></div>
+                                        <ul id="deploy-business-list" role="listbox" aria-label="Hasil pencarian merchant" class="max-h-44 overflow-y-auto overscroll-contain divide-y divide-slate-100"></ul>
+                                    </div>
+                                </div>
+                            </div>
                             <label class="block text-xs font-bold text-slate-700">SDR
                                 <select id="deploy-sdr" class="block mt-1 w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm" required></select>
                             </label>
@@ -4274,6 +4282,7 @@ async function resolveSD(logId, type, variance) {
         }
 
         function setManualStep(preview) {
+            if (preview) closeMerchantMenu();
             deployEl('fields').disabled = preview;
             for (const name of ['fields','review']) deployEl(name).classList.toggle('hidden-view',preview);
             for (const name of ['preview','execute','back']) deployEl(name).classList.toggle('hidden-view',!preview);
@@ -4302,6 +4311,7 @@ async function resolveSD(logId, type, variance) {
             manualOverride.searchRequest++;
             if (manualOverride.searchTimer) clearTimeout(manualOverride.searchTimer);
             manualOverride.plan = null;
+            closeMerchantMenu();
             closeModal('modal-manual-deploy');
         }
 
@@ -4351,15 +4361,124 @@ async function resolveSD(logId, type, variance) {
             }
         }
 
+        // Search the area list already fetched by Manual Override. Keep the original
+        // name for exact destination checks and the existing bulk override RPC.
+        const merchantField = deployEl('business');
+        const merchantList = deployEl('business-list');
+        const merchantPicker = { items: [], matches: [], active: -1, shown: 0 };
+        const merchantSearchKey = text => text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+
+        function closeMerchantMenu() {
+            deployEl('business-menu').classList.add('hidden-view');
+            merchantField.setAttribute('aria-expanded','false');
+            merchantField.removeAttribute('aria-activedescendant');
+            merchantPicker.active = -1;
+            merchantPicker.shown = 0;
+            merchantPicker.matches = [];
+            merchantList.innerHTML = '';
+        }
+
+        function showMoreMerchants() {
+            const {matches,shown} = merchantPicker;
+            if (shown >= matches.length) return;
+            const batch = matches.slice(shown,shown+60);
+            const html = batch.map(({name},i) =>
+                '<li role="option" aria-selected="false" id="deploy-merchant-' + (shown+i) + '" data-index="' + (shown+i) +
+                '" class="cursor-pointer px-3 py-2.5 text-sm break-words hover:bg-amber-50 aria-selected:bg-amber-100 aria-selected:font-semibold">' +
+                escapeHTML(name) + '</li>').join('');
+            if (shown) merchantList.insertAdjacentHTML('beforeend',html);
+            else merchantList.innerHTML = html;
+            merchantPicker.shown += batch.length;
+        }
+
+        function filterManualMerchants() {
+            if (merchantField.disabled || manualOverride.optionsArea !== deployEl('area').value ||
+                deployEl('phase').value !== 'Phase 1') return;
+            closeMerchantMenu();
+            const query = merchantSearchKey(merchantField.value);
+            const words = query.split(/\s+/);
+            const starts = [], rest = [];
+            for (const item of merchantPicker.items) {
+                if (item.key.startsWith(query)) starts.push(item);
+                else if (words.every(word => item.key.includes(word))) rest.push(item);
+            }
+            merchantPicker.matches = starts.concat(rest);
+            const count = merchantPicker.matches.length;
+            deployEl('business-status').textContent = count ? count + ' merchant di ' + manualOverride.optionsArea :
+                'Merchant tidak ditemukan. Coba kata lain.';
+            showMoreMerchants();
+            deployEl('business-menu').classList.remove('hidden-view');
+            merchantField.setAttribute('aria-expanded','true');
+            merchantList.scrollTop = 0;
+        }
+
+        function chooseManualMerchant(index) {
+            const match = merchantPicker.matches[index];
+            if (!match || manualOverride.optionsArea !== deployEl('area').value) return;
+            merchantField.value = match.name;
+            closeMerchantMenu();
+            editManualOverride();
+        }
+
+        merchantField.addEventListener('focus',filterManualMerchants);
+        merchantField.addEventListener('click',() => {
+            if (deployEl('business-menu').classList.contains('hidden-view')) filterManualMerchants();
+        });
+        merchantField.addEventListener('input',() => { editManualOverride(); filterManualMerchants(); });
+        merchantField.addEventListener('blur',closeMerchantMenu);
+        // Keep focus on the combobox until a mouse or touch selection is complete.
+        deployEl('business-menu').addEventListener('mousedown',event => event.preventDefault());
+        merchantList.addEventListener('click',event => {
+            const option = event.target.closest('[data-index]');
+            if (option) chooseManualMerchant(Number(option.dataset.index));
+        });
+        merchantList.addEventListener('scroll',() => {
+            if (merchantList.scrollTop + merchantList.clientHeight >= merchantList.scrollHeight - 80) showMoreMerchants();
+        });
+        merchantField.addEventListener('keydown',event => {
+            if (event.isComposing) return;
+            const open = !deployEl('business-menu').classList.contains('hidden-view');
+            if (open && event.key === 'Escape') {
+                event.preventDefault();
+                closeMerchantMenu();
+            } else if (open && event.key === 'Enter') {
+                event.preventDefault();
+                if (merchantPicker.active >= 0) chooseManualMerchant(merchantPicker.active);
+                else if (merchantPicker.matches.length === 1) chooseManualMerchant(0);
+            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (!open) filterManualMerchants();
+                const {active,matches} = merchantPicker;
+                if (!matches.length) return;
+                if (active >= 0) deployEl('merchant-'+active).setAttribute('aria-selected','false');
+                const next = Math.max(0, Math.min(matches.length-1,active + (event.key === 'ArrowDown' ? 1 : -1)));
+                if (next >= merchantPicker.shown) showMoreMerchants();
+                merchantPicker.active = next;
+                const option = deployEl('merchant-'+next);
+                option.setAttribute('aria-selected','true');
+                merchantField.setAttribute('aria-activedescendant',option.id);
+                option.scrollIntoView({block:'nearest'});
+            }
+        });
+
         async function loadManualDestinations() {
             const area = deployEl('area').value;
             const version = ++manualOverride.optionsRequest;
             const business = deployEl('business'), sdr = deployEl('sdr');
+            const deploy = deployEl('phase').value === 'Phase 1';
+            closeMerchantMenu();
             deployEl('options-error').classList.add('hidden-view');
-            if (manualOverride.optionsArea && manualOverride.optionsArea === area) return;
+            if (manualOverride.optionsArea && manualOverride.optionsArea === area) {
+                business.disabled = !deploy || !merchantPicker.items.length;
+                return;
+            }
             manualOverride.optionsArea = '';
-            business.innerHTML = sdr.innerHTML = '<option value="">' + (area ? 'Memuat…' : 'Pilih area dahulu') + '</option>';
-            if (!area || deployEl('phase').value !== 'Phase 1') return;
+            merchantPicker.items = [];
+            business.value = '';
+            business.disabled = true;
+            business.placeholder = area ? 'Memuat…' : 'Pilih area dahulu';
+            sdr.innerHTML = '<option value="">' + business.placeholder + '</option>';
+            if (!area || !deploy) return;
             const options = (label,names) => '<option value="">Pilih ' + label + '</option>' +
                 names.map(name => '<option value="' + escapeHTML(name) + '">' + escapeHTML(name) + '</option>').join('');
             try {
@@ -4368,14 +4487,17 @@ async function resolveSD(logId, type, variance) {
                     manualAreaNames('master_sdrs','sdr_name',area,version)
                 ]);
                 if (version !== manualOverride.optionsRequest || deployEl('area').value !== area) return;
-                business.innerHTML = options('merchant',businesses);
+                merchantPicker.items = businesses.map(name => ({name,key:merchantSearchKey(name)}));
+                business.placeholder = businesses.length ? 'Ketik nama merchant' : 'Belum ada merchant';
+                business.disabled = !businesses.length;
                 sdr.innerHTML = options('SDR',sdrs);
                 manualOverride.optionsArea = area;
                 if (!businesses.length || !sdrs.length) deployEl('message').textContent = 'Area ini belum memiliki ' +
                     (!businesses.length ? 'merchant' : 'SDR') + ' terdaftar untuk Phase 1.';
             } catch (error) {
                 if (version !== manualOverride.optionsRequest) return;
-                business.innerHTML = sdr.innerHTML = '<option value="">Gagal memuat</option>';
+                business.placeholder = 'Gagal memuat';
+                sdr.innerHTML = '<option value="">Gagal memuat</option>';
                 deployEl('options-error').classList.remove('hidden-view');
             }
         }
@@ -4441,7 +4563,7 @@ async function resolveSD(logId, type, variance) {
         });
         deployEl('phase').addEventListener('change', () => { editManualOverride(); toggleDeployBiz(); });
         deployEl('kit-ids').addEventListener('input', editManualOverride);
-        for (const name of ['business','sdr']) deployEl(name).addEventListener('change',editManualOverride);
+        deployEl('sdr').addEventListener('change',editManualOverride);
         document.getElementById('form-manual-deploy').addEventListener('submit', event => {
             event.preventDefault();
             if (!manualOverride.plan) reviewManualOverride();
@@ -4462,6 +4584,10 @@ async function resolveSD(logId, type, variance) {
             }
             if (!['Phase 1','Phase 4'].includes(phase) || (phase === 'Phase 1' && (!business || !sdr))) {
                 message.textContent = 'Pilih merchant tujuan dan SDR untuk Phase 1.'; return;
+            }
+            if (phase === 'Phase 1' && (manualOverride.optionsArea !== area ||
+                !merchantPicker.items.some(item => item.name === business))) {
+                message.textContent = 'Pilih merchant tujuan dari daftar hasil pencarian di area ini.'; return;
             }
             if (deployEl('find').value.trim()) { message.textContent = 'Klik Tambah atau kosongkan kolom pencarian kit dahulu.'; return; }
             if (!ids.length || ids.length > 200) { message.textContent = 'Masukkan 1 sampai 200 Kit ID berbeda.'; return; }
