@@ -17,7 +17,7 @@
     <div id="app-container" class="max-w-md mx-auto bg-slate-50 min-h-screen shadow-2xl relative">
         <header class="bg-blue-600 text-white p-5 shadow-md sticky top-0 z-30 flex justify-between items-center rounded-b-3xl">
             <div class="flex items-center gap-3">
-                <button onclick="window.location.href='index.html'" class="bg-blue-700 hover:bg-blue-800 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center transition shadow-inner">
+                <button id="btn-back" aria-label="Kembali ke admin" onclick="window.location.href='index.html'" class="bg-blue-700 hover:bg-blue-800 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center transition shadow-inner disabled:opacity-50">
                     <i class="fa-solid fa-arrow-left text-xs"></i>
                 </button>
                 <h1 class="text-xl font-black italic tracking-tighter">RunnerTrack</h1>
@@ -31,22 +31,25 @@
 
         <div id="view-dashboard" class="p-6">
             <div class="flex justify-between items-center mb-4 mt-2">
-                <h2 class="text-lg font-black text-slate-900">Pending Expenses</h2>
-                <button onclick="toggleModal('modal-add-expense')" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-[11px] font-black uppercase shadow-md hover:bg-blue-700">
+                <div>
+                    <h2 class="text-lg font-black text-slate-900">Pending Expenses</h2>
+                    <p id="queue-summary" class="text-xs font-bold text-slate-500 mt-1 empty:hidden"></p>
+                </div>
+                <button id="btn-add" onclick="toggleModal('modal-add-expense')" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-[11px] font-black uppercase shadow-md hover:bg-blue-700 disabled:opacity-50">
                     <i class="fa-solid fa-plus mr-1"></i> Add
                 </button>
             </div>
             
             <div id="empty-state" class="text-center py-10 bg-white rounded-3xl shadow-sm border border-slate-200">
                 <i class="fa-solid fa-receipt text-4xl text-slate-300 mb-3"></i>
-                <p class="text-xs font-bold text-slate-400">No expenses added yet.</p>
+                <p class="text-xs font-bold text-slate-400">Belum ada pengeluaran.</p>
             </div>
 
             <div class="space-y-3" id="expenses-list"></div>
 
             <button type="button" id="btn-submit-all" onclick="submitAllExpenses()" class="w-full bg-emerald-600 text-white font-black py-5 rounded-[2rem] shadow-xl hover:bg-emerald-700 flex justify-center items-center text-lg mt-6 hidden-view uppercase tracking-widest">
                 <span id="btn-text">Submit All Data</span>
-                <span id="btn-loading" class="hidden"><div class="spinner mr-2"></div> Uploading...</span>
+                <span id="btn-loading" class="hidden"><span class="spinner mr-2"></span><span id="upload-progress" class="text-sm" role="status"></span></span>
             </button>
         </div>
     </div>
@@ -56,10 +59,11 @@
         <div class="bg-white w-full max-w-md mx-auto rounded-t-[2.5rem] h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="p-6 border-b flex justify-between items-center bg-white sticky top-0 z-10">
                 <h3 class="font-black text-blue-600 uppercase text-xs tracking-widest">Add Expense Detail</h3>
-                <button type="button" onclick="toggleModal('modal-add-expense')"><i class="fa-solid fa-xmark text-xl text-slate-400"></i></button>
+                <button type="button" id="btn-close" aria-label="Tutup formulir" onclick="toggleModal('modal-add-expense')"><i class="fa-solid fa-xmark text-xl text-slate-400"></i></button>
             </div>
             <div class="p-6 overflow-y-auto flex-1 bg-slate-50 space-y-4">
-                <form id="expense-form" class="space-y-4 pb-10">
+                <form id="expense-form" class="pb-10">
+                    <fieldset id="expense-fields" class="space-y-4 min-w-0">
                     
                     <div>
                         <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Item Name *</label>
@@ -70,11 +74,11 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Kurs Dolar *</label>
-                            <input type="number" id="input-kurs" class="w-full p-4 bg-white border border-slate-200 rounded-2xl outline-none font-bold text-slate-700" placeholder="e.g. 18000" oninput="calculateUSD()" required>
+                            <input type="number" id="input-kurs" min="1" class="w-full p-4 bg-white border border-slate-200 rounded-2xl outline-none font-bold text-slate-700" placeholder="e.g. 18000" oninput="calculateUSD()" required>
                         </div>
                         <div>
                             <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Price IDR *</label>
-                            <input type="number" id="input-price-idr" class="w-full p-4 bg-white border border-slate-200 rounded-2xl outline-none font-bold text-blue-700" placeholder="Rp" oninput="calculateUSD()" required>
+                            <input type="number" id="input-price-idr" min="1" class="w-full p-4 bg-white border border-slate-200 rounded-2xl outline-none font-bold text-blue-700" placeholder="Rp" oninput="calculateUSD()" required>
                         </div>
                     </div>
 
@@ -106,38 +110,63 @@
                     </div>
 
                     <div>
-                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Proof Picture *</label>
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="input-photo" class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Proof Picture *</label>
+                            <span id="photo-count" class="text-xs font-bold text-blue-700" role="status">0 foto</span>
+                        </div>
                         <div class="bg-white p-4 border border-slate-200 rounded-2xl">
-                            <input type="file" id="input-photo" accept="image/*" class="w-full text-sm" required>
-                            <p class="mt-2 text-xs text-slate-500">Foto dikompresi otomatis, maksimal 100 KB.</p>
+                            <input type="file" id="input-photo" accept="image/*" multiple class="hidden">
+                            <div id="photo-preview" class="grid grid-cols-3 gap-2 mb-3 empty:hidden"></div>
+                            <button type="button" id="btn-pick" aria-describedby="photo-help" class="w-full py-3 rounded-xl border border-dashed border-blue-300 bg-blue-50 text-sm font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60">
+                                <i class="fa-solid fa-images mr-1"></i> Tambah foto
+                            </button>
+                            <p id="photo-help" class="mt-2 text-xs text-slate-500">Pilih minimal satu foto. Jika lebih dari satu, semua foto untuk pengeluaran ini masuk ke satu folder Google Drive. Maksimal 100 KB per foto setelah kompresi.</p>
+                            <p id="photo-status" role="status" class="mt-2 text-xs font-bold text-blue-700 empty:hidden"></p>
+                            <p id="photo-error" role="alert" class="mt-2 text-xs font-bold text-red-700 empty:hidden"></p>
                         </div>
                     </div>
 
-                    <button type="submit" class="w-full bg-blue-600 text-white font-black py-4 rounded-2xl shadow-lg hover:bg-blue-700 mt-4 uppercase tracking-widest text-sm">
+                    <button type="submit" class="w-full bg-blue-600 text-white font-black py-4 rounded-2xl shadow-lg hover:bg-blue-700 mt-4 uppercase tracking-widest text-sm disabled:opacity-50">
                         <i class="fa-solid fa-check mr-1"></i> Add to Queue
                     </button>
+                    </fieldset>
                 </form>
             </div>
         </div>
     </div>
 
-    <div id="toast" class="fixed top-10 left-1/2 transform -translate-x-1/2 px-8 py-5 rounded-full shadow-2xl opacity-0 transition-all pointer-events-none z-50 font-black text-xs uppercase tracking-widest bg-slate-900 text-white border border-slate-700">Success!</div>
+    <div id="toast" role="status" class="fixed top-10 left-1/2 transform -translate-x-1/2 w-max max-w-[90vw] text-center px-6 py-4 rounded-full shadow-2xl opacity-0 transition-all pointer-events-none z-50 font-black text-xs bg-slate-900 text-white border border-slate-700"></div>
 
     <script>
-        // PASTIKAN MENGGANTI DENGAN URL DEPLOYMENT BARU
+        // Same deployment as the previous single-photo form. Server source in expenses/Code.gs.
         const GOOGLE_APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzdVC3UiqYeP0qW64l6DbhOclWg0jLa4JeUhGdIdohOM3WUYpYm-6Yqrtx8hH_3Z4M0nQ/exec'; 
         
-        let expensesQueue = [];
+        const expensesQueue = [];
+        const draftPhotos = [];
+        const el = id => document.getElementById(id);
+        let busy = false;
+        let toastTimer;
+
+        function setBusy(value) {
+            busy = value;
+            for (const id of ['btn-add','btn-back','btn-close','btn-submit-all','expense-fields']) el(id).disabled = value;
+            for (const button of el('expenses-list').querySelectorAll('button')) button.disabled = value;
+        }
+
+        window.addEventListener('beforeunload', event => {
+            if (!busy && !expensesQueue.length && !draftPhotos.length) return;
+            event.preventDefault();
+            event.returnValue = true;
+        });
 
         function toggleModal(id) {
-            const el = document.getElementById(id);
-            if(el.classList.contains('hidden')) { 
-                el.classList.replace('hidden', 'flex'); 
-                if(!document.getElementById('input-date').value) {
-                    document.getElementById('input-date').valueAsDate = new Date();
-                }
+            if (busy) return;
+            const modal = el(id);
+            if (modal.classList.contains('hidden')) {
+                modal.classList.replace('hidden','flex');
+                if (!el('input-date').value) el('input-date').valueAsDate = new Date();
             } else {
-                el.classList.replace('flex', 'hidden');
+                modal.classList.replace('flex','hidden');
             }
         }
 
@@ -162,179 +191,253 @@
             return Math.floor(encoded.length * 3 / 4) - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0);
         }
 
+        function validPhoto(dataUrl) {
+            return typeof dataUrl === 'string' && dataUrl.startsWith('data:image/jpeg;base64,/9j/') &&
+                getBase64PhotoBytes(dataUrl) <= proofPhotoMaxBytes;
+        }
+
         async function compressImageToBase64(file) {
-            const source = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = () => reject(new Error('Foto tidak dapat dibaca.'));
-                reader.readAsDataURL(file);
-            });
-            const img = await new Promise((resolve, reject) => {
-                const image = new Image();
-                image.onload = () => resolve(image);
-                image.onerror = () => reject(new Error('Format foto tidak dapat diproses. Gunakan JPEG atau PNG.'));
-                image.src = source;
-            });
-            if (!img.width || !img.height) throw new Error('Foto tidak valid.');
-            if (file.type === 'image/jpeg' && file.size <= proofPhotoMaxBytes && Math.max(img.width, img.height) <= 1024) return source;
+            if (!file.size || file.type === 'image/svg+xml' || (file.type && !file.type.startsWith('image/'))) {
+                throw new Error('Pilih file foto yang valid.');
+            }
+            // Keep only the compressed JPEG in memory after each picker selection.
+            const url = URL.createObjectURL(file);
+            const img = new Image();
             const canvas = document.createElement('canvas');
-            let maxEdge = Math.min(1024, Math.max(img.width, img.height));
-            while (maxEdge >= Math.min(192, Math.max(img.width, img.height))) {
-                const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
-                canvas.width = Math.max(1, Math.round(img.width * scale));
-                canvas.height = Math.max(1, Math.round(img.height * scale));
-                const context = canvas.getContext('2d');
-                context.fillStyle = '#ffffff';
-                context.fillRect(0, 0, canvas.width, canvas.height);
-                context.drawImage(img, 0, 0, canvas.width, canvas.height);
-                for (const quality of [0.6, 0.5, 0.4, 0.35]) {
-                    const result = canvas.toDataURL('image/jpeg', quality);
-                    if (getBase64PhotoBytes(result) <= proofPhotoMaxBytes) return result;
-                }
-                maxEdge = Math.floor(maxEdge * 0.8);
-            }
-            throw new Error('Foto belum dapat diperkecil hingga 100 KB. Ambil ulang foto lebih dekat dengan bukti yang diperlukan.');
-        }
-
-        function showToast(msg) {
-            const t = document.getElementById('toast');
-            t.innerText = msg;
-            t.classList.remove('opacity-0'); 
-            setTimeout(() => t.classList.add('opacity-0'), 3000);
-        }
-
-        function renderQueue() {
-            const listEl = document.getElementById('expenses-list');
-            const emptyEl = document.getElementById('empty-state');
-            const btnSubmit = document.getElementById('btn-submit-all');
-
-            listEl.innerHTML = '';
-            
-            if(expensesQueue.length === 0) {
-                emptyEl.classList.remove('hidden-view');
-                btnSubmit.classList.add('hidden-view');
-                return;
-            }
-
-            emptyEl.classList.add('hidden-view');
-            btnSubmit.classList.remove('hidden-view');
-
-            expensesQueue.forEach((exp, index) => {
-                listEl.innerHTML += `
-                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 relative">
-                        <button onclick="removeExpense(${index})" class="absolute top-4 right-4 text-red-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button>
-                        <h4 class="font-black text-slate-800 text-sm mb-1 pr-6">${exp.itemName}</h4>
-                        <div class="flex gap-2 mb-2">
-                            <span class="text-[9px] font-black bg-blue-50 text-blue-700 px-2 py-1 rounded border border-blue-200 uppercase">${exp.region}</span>
-                            <span class="text-[9px] font-black bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 uppercase"><i class="fa-solid fa-user mr-1"></i>${exp.by}</span>
-                        </div>
-                        <div class="flex justify-between items-end border-t pt-2 mt-2">
-                            <div class="text-[10px] text-slate-400 font-bold">${exp.date}</div>
-                            <div class="text-right">
-                                <div class="font-black text-emerald-600 text-sm">Rp ${parseInt(exp.priceIdr).toLocaleString('id-ID')}</div>
-                                <div class="text-[10px] font-bold text-slate-400">$ ${exp.priceUsd}</div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            document.getElementById('btn-text').innerText = `Submit All (${expensesQueue.length} Data)`;
-        }
-
-        function removeExpense(index) {
-            expensesQueue.splice(index, 1);
-            renderQueue();
-        }
-
-        document.getElementById('expense-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const fileInput = document.getElementById('input-photo');
-            if(!fileInput.files[0]) {
-                alert("Please attach a proof picture."); return;
-            }
-
-            const btn = this.querySelector('button[type="submit"]');
-            const originalBtnHtml = btn.innerHTML;
-            btn.innerHTML = '<div class="spinner mr-2"></div> Processing...';
-            btn.disabled = true;
-
             try {
-                const photoBase64 = await compressImageToBase64(fileInput.files[0]);
-
-                const expenseData = {
-                    itemName: document.getElementById('input-item-name').value,
-                    priceIdr: document.getElementById('input-price-idr').value,
-                    priceUsd: document.getElementById('input-price-usd').value,
-                    region: document.getElementById('input-region').value,
-                    date: document.getElementById('input-date').value,
-                    by: document.getElementById('input-by').value.toUpperCase(),
-                    photoBase64: photoBase64
-                };
-
-                expensesQueue.push(expenseData);
-
-                // Simpan variabel statis agar tidak harus input ulang tiap nambah item
-                const savedKurs = document.getElementById('input-kurs').value;
-                const savedDate = document.getElementById('input-date').value;
-                const savedBy = document.getElementById('input-by').value;
-                const savedRegion = document.getElementById('input-region').value;
-
-                this.reset();
-
-                // Kembalikan variabel statis
-                document.getElementById('input-kurs').value = savedKurs;
-                document.getElementById('input-date').value = savedDate;
-                document.getElementById('input-by').value = savedBy;
-                document.getElementById('input-region').value = savedRegion;
-
-
-                toggleModal('modal-add-expense');
-                renderQueue();
-                showToast("Added to Queue!");
-            } catch (error) {
-                console.error('Unable to process expense photo:', error);
-                alert(error.message || 'Foto tidak dapat diproses. Silakan pilih foto lain.');
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = () => reject(new Error('Foto tidak dapat dibuka.'));
+                    img.src = url;
+                });
+                const edge = Math.max(img.width, img.height);
+                if (!img.width || !img.height) throw new Error('Foto tidak valid.');
+                if (file.type === 'image/jpeg' && file.size <= proofPhotoMaxBytes && edge <= 1024) {
+                    const original = await new Promise((resolve,reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = reader.onabort = () => reject(new Error('Foto tidak dapat dibaca.'));
+                        reader.readAsDataURL(file);
+                    });
+                    if (validPhoto(original)) return original;
+                }
+                for (let size = Math.min(1024, edge); size >= Math.min(192, edge); size = Math.floor(size * 0.8)) {
+                    const scale = size / edge;
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    const context = canvas.getContext('2d');
+                    context.fillStyle = '#ffffff';
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    for (const quality of [0.6, 0.5, 0.4, 0.35]) {
+                        const result = canvas.toDataURL('image/jpeg', quality);
+                        if (validPhoto(result)) return result;
+                    }
+                }
+                throw new Error('Foto belum dapat diperkecil hingga 100 KB.');
             } finally {
-                btn.innerHTML = originalBtnHtml;
-                btn.disabled = false;
+                URL.revokeObjectURL(url);
+                img.removeAttribute('src');
+                canvas.width = canvas.height = 0;
+            }
+        }
+
+        function renderPhotos() {
+            const preview = el('photo-preview');
+            preview.replaceChildren();
+            el('photo-count').textContent = draftPhotos.length + ' foto';
+            draftPhotos.forEach((src,index) => {
+                const tile = document.createElement('div');
+                tile.className = 'relative aspect-square bg-slate-100 rounded-xl border overflow-hidden';
+                const image = document.createElement('img');
+                image.className = 'w-full h-full object-contain';
+                image.alt = 'Foto bukti ' + (index + 1);
+                image.loading = 'lazy';
+                image.src = src;
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'absolute right-1 top-1 w-8 h-8 rounded-full bg-slate-900/80 text-white hover:bg-red-600';
+                remove.setAttribute('aria-label', 'Hapus foto ' + (index + 1));
+                remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+                remove.onclick = () => {
+                    if (busy) return;
+                    draftPhotos.splice(index,1);
+                    renderPhotos();
+                };
+                tile.append(image,remove);
+                preview.append(tile);
+            });
+        }
+
+        el('btn-pick').onclick = () => { if (!busy) el('input-photo').click(); };
+        el('input-photo').addEventListener('change', async function() {
+            const files = Array.from(this.files || []);
+            this.value = ''; // Next picker session appends, including a previously removed file.
+            if (busy || !files.length) return;
+            setBusy(true);
+            el('photo-error').textContent = '';
+            const failed = [];
+            try {
+                for (const [index,file] of files.entries()) {
+                    el('photo-status').textContent = 'Memproses foto ' + (index+1) + ' dari ' + files.length + '…';
+                    try {
+                        draftPhotos.push(await compressImageToBase64(file));
+                    } catch {
+                        failed.push(index+1);
+                    }
+                }
+            } finally {
+                setBusy(false);
+                el('photo-status').textContent = '';
+                renderPhotos();
+                if (failed.length) {
+                    el('photo-error').textContent = 'Foto nomor ' + failed.join(', ') +
+                        ' dari pilihan terakhir gagal diproses. Pilih ulang dalam format JPEG atau PNG. Foto lain tetap tersimpan di formulir.';
+                }
             }
         });
 
-        async function submitAllExpenses() {
-            if(expensesQueue.length === 0) return;
-            
-            const btnText = document.getElementById('btn-text');
-            const btnLoading = document.getElementById('btn-loading');
-            const btnSubmit = document.getElementById('btn-submit-all');
+        function showToast(msg) {
+            const t = el('toast');
+            t.textContent = msg;
+            t.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('opacity-0'), 3000);
+        }
 
-            btnText.classList.add('hidden');
-            btnLoading.classList.remove('hidden');
-            btnSubmit.disabled = true;
-
-            try {
-                const response = await fetch(GOOGLE_APP_SCRIPT_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(expensesQueue)
-                });
-                
-                const result = await response.json();
-                
-                if(result.status === 'success') {
-                    showToast("All Data Uploaded to Sheets!");
-                    expensesQueue = []; 
+        function renderQueue() {
+            const list = el('expenses-list');
+            const count = expensesQueue.length;
+            const total = expensesQueue.reduce((sum,item) => sum + item.photos.length,0);
+            el('empty-state').classList.toggle('hidden-view', count > 0);
+            el('btn-submit-all').classList.toggle('hidden-view', !count);
+            el('queue-summary').textContent = count ? count + ' pengeluaran · ' + total + ' foto' : '';
+            el('btn-text').textContent = 'Submit All (' + count + ' data)';
+            list.replaceChildren();
+            expensesQueue.forEach(exp => {
+                const card = document.createElement('article');
+                card.className = 'bg-white p-5 rounded-2xl shadow-sm border border-slate-200 relative';
+                // Insert entered values as text only; never embed them in markup or click handlers.
+                card.innerHTML =
+                    '<button type="button" aria-label="Hapus pengeluaran" class="absolute top-2 right-2 w-9 h-9 text-red-400 hover:text-red-600 disabled:opacity-40"><i class="fa-solid fa-trash"></i></button>' +
+                    '<h4 class="font-black text-slate-800 text-sm mb-2 pr-7 break-words"></h4>' +
+                    '<div class="flex flex-wrap gap-2 mb-2 text-[10px] font-black uppercase">' +
+                        '<span class="region bg-blue-50 text-blue-700 px-2 py-1 rounded border border-blue-200"></span>' +
+                        '<span class="bg-slate-100 text-slate-600 px-2 py-1 rounded border break-all"><i class="fa-solid fa-user mr-1"></i><span class="by"></span></span>' +
+                        '<span class="bg-emerald-50 text-emerald-700 px-2 py-1 rounded border border-emerald-200"><i class="fa-solid fa-images mr-1"></i><span class="photos"></span></span>' +
+                    '</div>' +
+                    '<div class="flex justify-between items-end border-t pt-2 mt-2">' +
+                        '<time class="text-[10px] text-slate-400 font-bold"></time>' +
+                        '<div class="text-right"><div class="idr font-black text-emerald-600 text-sm"></div>' +
+                        '<div class="usd text-[10px] font-bold text-slate-400"></div></div>' +
+                    '</div>';
+                card.querySelector('h4').textContent = exp.itemName;
+                card.querySelector('.region').textContent = exp.region;
+                card.querySelector('.by').textContent = exp.by;
+                card.querySelector('.photos').textContent = exp.photos.length + ' foto';
+                card.querySelector('time').textContent = exp.date;
+                card.querySelector('.idr').textContent = 'Rp ' + Number(exp.priceIdr).toLocaleString('id-ID');
+                card.querySelector('.usd').textContent = '$ ' + exp.priceUsd;
+                const remove = card.querySelector('button');
+                remove.disabled = busy;
+                remove.setAttribute('aria-label','Hapus pengeluaran ' + exp.itemName);
+                remove.onclick = () => {
+                    const index = expensesQueue.indexOf(exp);
+                    if (busy || index === -1) return;
+                    expensesQueue.splice(index,1);
                     renderQueue();
-                } else {
-                    alert("Error: " + result.message);
-                }
-            } catch (error) {
-                alert("Failed to submit data. Please check your connection.");
-                console.error(error);
+                };
+                list.append(card);
+            });
+        }
+
+        el('expense-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            if (busy || el('modal-add-expense').classList.contains('hidden')) return;
+            if (!draftPhotos.length) {
+                el('photo-error').textContent = 'Pilih minimal satu foto bukti sebelum menambahkan pengeluaran.';
+                el('btn-pick').focus();
+                return;
+            }
+            if (typeof window.crypto?.randomUUID !== 'function') {
+                el('photo-error').textContent = 'Buka halaman HTTPS dengan browser terbaru untuk menyimpan pengeluaran.';
+                return;
+            }
+            calculateUSD();
+            if (!el('input-item-name').value.trim() || !el('input-by').value.trim() || !el('input-price-usd').value) {
+                el('photo-error').textContent = 'Lengkapi nama barang, nama pengaju, harga dan kurs.';
+                return;
+            }
+            // One request ID and a fixed photo list per expense, retained through all retries.
+            expensesQueue.push({
+                requestId: window.crypto.randomUUID(),
+                itemName: el('input-item-name').value,
+                priceIdr: el('input-price-idr').value,
+                priceUsd: el('input-price-usd').value,
+                region: el('input-region').value,
+                date: el('input-date').value,
+                by: el('input-by').value.toUpperCase(),
+                photos: draftPhotos.slice()
+            });
+            const savedFields = ['input-kurs','input-date','input-by','input-region'].map(id => [id,el(id).value]);
+            this.reset();
+            for (const [id,value] of savedFields) el(id).value = value;
+            draftPhotos.length = 0;
+            renderPhotos();
+            el('photo-error').textContent = '';
+            toggleModal('modal-add-expense');
+            renderQueue();
+            showToast('Pengeluaran ditambahkan ke antrean.');
+        });
+
+        async function submitExpense(expense) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 90000);
+            let response, result;
+            try {
+                response = await fetch(GOOGLE_APP_SCRIPT_URL, {
+                    method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+                    body:JSON.stringify([expense]), credentials:'omit', signal:controller.signal
+                });
+                result = await response.json();
+            } catch {
+                throw new Error('Konfirmasi belum diterima. Periksa koneksi dan coba lagi.');
             } finally {
-                btnText.classList.remove('hidden');
-                btnLoading.classList.add('hidden');
-                btnSubmit.disabled = false;
+                clearTimeout(timeout);
+            }
+            if (result?.status === 'error' && typeof result.message === 'string' && result.message) {
+                throw new Error(result.message);
+            }
+            if (!response.ok || result?.status !== 'success' || result.requestId !== expense.requestId ||
+                result.photoCount !== expense.photos.length || typeof result.proofUrl !== 'string' ||
+                !/^https:\/\/[^\s/]+(?:\/\S*)?$/i.test(result.proofUrl)) {
+                throw new Error('Konfirmasi data atau jumlah foto tidak sesuai. Silakan coba lagi.');
+            }
+        }
+
+        async function submitAllExpenses() {
+            if (busy || !expensesQueue.length || !el('modal-add-expense').classList.contains('hidden')) return;
+            const total = expensesQueue.length;
+            setBusy(true);
+            el('btn-text').classList.add('hidden');
+            el('btn-loading').classList.remove('hidden');
+            try {
+                while (expensesQueue.length) {
+                    el('upload-progress').textContent = 'Mengirim ' + (total - expensesQueue.length + 1) + ' dari ' + total + '…';
+                    await submitExpense(expensesQueue[0]);
+                    expensesQueue.shift();
+                    renderQueue();
+                }
+                showToast(total + ' pengeluaran berhasil disimpan di Google Sheets.');
+            } catch (err) {
+                const sent = total - expensesQueue.length;
+                alert((sent ? sent + ' pengeluaran sudah tersimpan. ' : '') +
+                    expensesQueue.length + ' masih di antrean.\n\n' + err.message);
+            } finally {
+                setBusy(false);
+                el('btn-text').classList.remove('hidden');
+                el('btn-loading').classList.add('hidden');
+                el('upload-progress').textContent = '';
             }
         }
     </script>
