@@ -1228,7 +1228,7 @@
         <header class="flex justify-between gap-3 items-center p-5 border-b">
             <div>
                 <h3 id="rec-accounts-title" class="text-lg font-black">Akun Recorder</h3>
-                <p class="text-xs text-slate-500">Akses khusus absensi di <a href="https://recorder.logisticrunner.com/runnertrack" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline break-all">recorder.logisticrunner.com/runnertrack</a></p>
+                <p class="text-xs text-slate-500">Akses khusus absensi di <a href="https://absen.logisticrunner.com/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline break-all">absen.logisticrunner.com</a></p>
             </div>
             <button id="rec-account-close" class="text-xs font-bold px-3 py-2 border rounded-lg disabled:opacity-50">Tutup</button>
         </header>
@@ -5757,7 +5757,7 @@ window.addEventListener('resize', () => {
 <script id="recorder-admin-script">
 (() => {
     'use strict';
-    const endpoint = 'https://recorder.logisticrunner.com/api/recorder';
+    const endpoint = 'https://absen.logisticrunner.com/api/recorder';
     const el = name => document.getElementById('rec-' + name);
     const proof = el('proof'), accounts = el('accounts'), form = el('account-form');
     const esc = escapeHTML, pageSize = 25;
