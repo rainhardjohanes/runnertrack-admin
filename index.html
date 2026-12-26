@@ -46,6 +46,7 @@
             <button onclick="switchTab('sd_tracker')" id="btn-sd_tracker" class="w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition flex items-center"><i class="fa-solid fa-microchip w-6"></i> SD Tracker</button>
             <button onclick="switchTab('fo_tracker')" id="btn-fo_tracker" class="w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition flex items-center"><i class="fa-solid fa-list-check w-6"></i> FO Tracker</button>
             <button onclick="switchTab('runner_tracker')" id="btn-runner_tracker" class="w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition flex items-center"><i class="fa-solid fa-person-running w-6"></i> Runner Tracker</button>
+            <button onclick="switchTab('recorder_tracker'); toggleMobileSidebar(false)" id="btn-recorder_tracker" class="w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition flex items-center"><i class="fa-solid fa-user-clock w-6"></i> Recorder Tracker</button>
             <button onclick="switchTab('logs')" id="btn-logs" class="w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition flex items-center"><i class="fa-solid fa-list-ul w-6"></i> Activity Logs</button>
             
             <button onclick="window.location.href='expenses.html'" class="w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition flex items-center"><i class="fa-solid fa-money-bill-wave w-6"></i> Expenses</button>
@@ -442,6 +443,47 @@
     </div>
 </div>
         
+        <section id="view-recorder_tracker" class="hidden-view flex-1 min-h-0 overflow-y-auto bg-slate-50">
+            <header class="p-4 pt-20 lg:p-6 border-b border-slate-200 bg-white">
+                <div class="flex items-center gap-3 justify-between flex-wrap">
+                    <h2 class="text-xl font-black"><i class="fa-solid fa-user-clock text-blue-600 mr-2"></i>Recorder Tracker</h2>
+                    <div class="flex gap-2">
+                        <a id="rec-raw" target="_blank" rel="noopener noreferrer" class="hidden-view px-3 py-2 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100"><i class="fa-solid fa-table mr-2"></i>Data mentah</a>
+                        <button id="rec-refresh" class="px-3 py-2 text-xs font-bold border rounded-lg hover:bg-slate-50 disabled:opacity-50"><i class="fa-solid fa-rotate-right mr-2"></i>Perbarui</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-[minmax(0,2fr)_1fr_1fr] mt-4 gap-3 text-xs font-bold text-slate-600 max-w-3xl">
+                    <label class="col-span-2 sm:col-span-1 min-w-0">Nama recorder
+                        <select id="rec-filter" class="block mt-1 h-10 w-full bg-white text-slate-800 rounded-lg border px-2"><option value="">Semua recorder</option></select>
+                    </label>
+                    <label class="min-w-0">Dari tanggal
+                        <input id="rec-from" type="date" required class="block mt-1 h-10 w-full min-w-0 rounded-lg border px-2 text-slate-800">
+                    </label>
+                    <label class="min-w-0">Sampai tanggal
+                        <input id="rec-to" type="date" required class="block mt-1 h-10 w-full min-w-0 rounded-lg border px-2 text-slate-800">
+                    </label>
+                </div>
+            </header>
+            <div class="p-4 lg:p-6">
+                <p id="rec-sync" class="empty:hidden text-xs text-amber-900 bg-amber-50 rounded-lg p-3 mb-3" role="status"></p>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <strong class="text-sm" id="rec-total"></strong>
+                    <div id="rec-status" role="status" class="text-xs text-slate-500"></div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                    <div class="hidden md:grid grid-cols-3 gap-4 px-5 py-3 bg-slate-100 text-[10px] uppercase tracking-wider font-black text-slate-500">
+                        <span>Recorder</span><span>Check-in · Masuk</span><span>Check-out · Pulang</span>
+                    </div>
+                    <div id="rec-rows" class="divide-y divide-slate-100"></div>
+                </div>
+                <nav id="rec-pages" aria-label="Halaman absensi" class="hidden-view flex items-center justify-end gap-3 text-xs font-bold mt-4">
+                    <button id="rec-prev" class="px-3 py-2 rounded-lg border bg-white disabled:opacity-40">Sebelumnya</button>
+                    <span id="rec-page"></span>
+                    <button id="rec-next" class="px-3 py-2 rounded-lg border bg-white disabled:opacity-40">Berikutnya</button>
+                </nav>
+            </div>
+        </section>
+
         <div id="view-logs" class="flex-1 flex flex-col hidden-view h-full">
             <div class="p-6 border-b border-slate-200 bg-white flex flex-wrap justify-between items-center shadow-sm z-10 flex-shrink-0 gap-4">
                 <h2 class="text-xl font-black text-slate-800">Activity Logs</h2>
@@ -720,7 +762,7 @@
         </div>
 
         <div id="view-users" class="flex-1 flex flex-col hidden-view h-full">
-            <div class="p-6 border-b border-slate-200 bg-white flex justify-between items-center shadow-sm z-10 flex-shrink-0">
+            <div class="p-4 pt-20 lg:p-6 border-b border-slate-200 bg-white flex flex-wrap gap-3 justify-between items-center shadow-sm z-10 flex-shrink-0">
                 <h2 class="text-xl font-black text-slate-800">User Accounts</h2>
                 <div class="flex gap-2">
                     <div class="relative">
@@ -728,6 +770,7 @@
                         <input type="text" id="search-users" onkeyup="renderUsers()" placeholder="Search emails..." class="pl-8 p-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-blue-500 w-64">
                     </div>
                     <button onclick="fetchUsers(true)" class="bg-slate-100 text-slate-600 px-3 rounded-lg border border-slate-200 hover:bg-slate-200 transition"><i class="fa-solid fa-rotate-right"></i></button>
+                    <button id="rec-manage" class="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-100 transition"><i class="fa-solid fa-user-clock mr-1"></i> Akun Recorder</button>
                     <button id="btn-add-system-user" onclick="openAddUserModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-700 shadow-md transition"><i class="fa-solid fa-user-shield mr-1"></i> Add System User</button>
                 </div>
             </div>
@@ -1171,6 +1214,55 @@
             </form>
         </div>
     </div>
+
+    <dialog id="rec-proof" aria-labelledby="rec-proof-title" class="m-auto p-5 max-h-[92dvh] w-[min(94vw,540px)] rounded-2xl shadow-2xl text-slate-800 backdrop:bg-slate-900/60">
+        <div class="flex items-center justify-between gap-4">
+            <h3 id="rec-proof-title" class="text-lg font-black"></h3>
+            <button id="rec-proof-close" class="text-xs font-bold px-3 py-2 border rounded-lg">Tutup</button>
+        </div>
+        <p id="rec-proof-caption" class="mt-1 text-xs text-slate-600 break-words"></p>
+        <div id="rec-proof-body" role="status" class="mt-4 text-sm"></div>
+    </dialog>
+
+    <dialog id="rec-accounts" aria-labelledby="rec-accounts-title" class="m-auto w-[min(94vw,680px)] max-h-[92dvh] rounded-2xl shadow-2xl text-slate-800 backdrop:bg-slate-900/60">
+        <header class="flex justify-between gap-3 items-center p-5 border-b">
+            <div>
+                <h3 id="rec-accounts-title" class="text-lg font-black">Akun Recorder</h3>
+                <p class="text-xs text-slate-500">Akses khusus absensi di <a href="https://recorder.logisticrunner.com/runnertrack" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline break-all">recorder.logisticrunner.com/runnertrack</a></p>
+            </div>
+            <button id="rec-account-close" class="text-xs font-bold px-3 py-2 border rounded-lg disabled:opacity-50">Tutup</button>
+        </header>
+        <div id="rec-account-list" class="p-5">
+            <div class="flex flex-wrap gap-3 mb-4">
+                <input id="rec-account-find" type="search" aria-label="Cari akun recorder" placeholder="Cari nama, email, atau area" class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm">
+                <button id="rec-add" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-lg disabled:opacity-50">+ Tambah recorder</button>
+            </div>
+            <div id="rec-account-rows" class="divide-y max-h-[50dvh] overflow-auto"></div>
+        </div>
+        <form id="rec-account-form" class="hidden-view p-5">
+            <fieldset id="rec-account-fields" class="grid gap-4 sm:grid-cols-2 min-w-0 text-xs font-bold text-slate-700">
+                <label>Area
+                    <select id="rec-area" required class="block border rounded-lg bg-white w-full h-10 mt-1 px-2 text-sm"></select>
+                </label>
+                <label>Nama lengkap recorder
+                    <input id="rec-name" type="text" autocomplete="off" required class="block border rounded-lg w-full h-10 mt-1 px-3 text-sm font-normal">
+                </label>
+                <label>Email
+                    <input id="rec-email" type="email" autocomplete="off" required class="block border rounded-lg w-full h-10 mt-1 px-3 text-sm font-normal">
+                </label>
+                <label>Password
+                    <input id="rec-password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required aria-describedby="rec-password-help" class="block border rounded-lg w-full h-10 mt-1 px-3 text-sm font-normal">
+                    <span id="rec-password-help" class="block mt-1 text-xs font-normal text-slate-500"></span>
+                </label>
+                <label class="flex items-center gap-2 sm:col-span-2"><input id="rec-enabled" type="checkbox" checked> Aktifkan akses absensi</label>
+                <div class="sm:col-span-2 flex justify-end gap-3">
+                    <button type="button" id="rec-cancel" class="font-bold rounded-lg border px-4 py-2">Batal</button>
+                    <button id="rec-save" type="submit" class="font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 py-2">Simpan akun</button>
+                </div>
+            </fieldset>
+        </form>
+        <p id="rec-feedback" role="status" class="text-sm px-5 pb-5 empty:hidden"></p>
+    </dialog>
 
     <div id="modal-user" class="fixed inset-0 z-50 bg-slate-900/60 hidden-view flex-col justify-center items-center backdrop-blur-sm p-4">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
@@ -1685,7 +1777,7 @@ if (!["admin", "super_admin"].includes(role)) {
         // 4. UI NAVIGATION & DROPDOWNS
         // ----------------------------------------------------------------------
         function switchTab(tab) {
-                ['dashboard', 'sd_tracker', 'fo_tracker', 'runner_tracker', 'logs', 'runners', 'sdrs', 'businesses', 'areas', 'kit_types', 'kits', 'users', 'admin_logs'].forEach(n => {
+                ['dashboard', 'sd_tracker', 'fo_tracker', 'runner_tracker', 'recorder_tracker', 'logs', 'runners', 'sdrs', 'businesses', 'areas', 'kit_types', 'kits', 'users', 'admin_logs'].forEach(n => {
                 const view = document.getElementById(`view-${n}`);
                 if(view) view.classList.add('hidden-view'); 
                 const btn = document.getElementById(`btn-${n}`);
@@ -1710,6 +1802,7 @@ if (!["admin", "super_admin"].includes(role)) {
             if(tab === 'users') fetchUsers();
             if(tab === 'admin_logs') fetchAdminLogs();
             if(tab === 'runner_tracker') fetchAndRenderRunnerTracker();
+            window.dispatchEvent(new CustomEvent('runnertrack:tab', {detail:tab}));
         }
 
 function initRunnerTrackerFilters() {
@@ -5659,6 +5752,389 @@ window.addEventListener('resize', () => {
     }
 });
 
+</script>
+
+<script id="recorder-admin-script">
+(() => {
+    'use strict';
+    const endpoint = 'https://recorder.logisticrunner.com/api/recorder';
+    const el = name => document.getElementById('rec-' + name);
+    const proof = el('proof'), accounts = el('accounts'), form = el('account-form');
+    const esc = escapeHTML, pageSize = 25;
+    const jobs = new Map();
+    let adminId = '', currentTab = '', rows = [], people = [], editing = null;
+    let page = 1, lastPage = 1, timer = null;
+    const allowed = area => getAdminAreas().some(a => a === 'All' || a === area);
+    const invalid = 'Respons absensi tidak lengkap. Coba perbarui.';
+
+    // Credentials and evidence never enter the operational user table or browser storage.
+    function cancel(action) {
+        jobs.get(action)?.abort();
+        jobs.delete(action);
+    }
+
+    async function request(action, payload = {}) {
+        cancel(action);
+        const task = new AbortController();
+        jobs.set(action,task);
+        const timerId = setTimeout(() => task.abort(), 30000);
+        const current = () => jobs.get(action) === task;
+        try {
+            const {data,error} = await db.auth.getSession();
+            if (!current()) return;
+            const session = data?.session, admin = JSON.parse(localStorage.getItem('admin_user') || 'null');
+            if (error || !session?.access_token || !session.user?.id || !admin?.email ||
+                admin.email.toLowerCase() !== session.user.email?.toLowerCase() ||
+                !['admin','super_admin'].includes(String(admin.role).toLowerCase()) ||
+                (adminId && adminId !== session.user.id)) {
+                throw new Error('Masuk kembali sebagai admin untuk mengakses data recorder.');
+            }
+            adminId = session.user.id;
+            const res = await fetch(endpoint, {
+                method:'POST', cache:'no-store', redirect:'error', credentials:'omit', referrerPolicy:'no-referrer',
+                headers:{'Content-Type':'application/json',Authorization:'Bearer ' + session.access_token},
+                body:JSON.stringify({action,...payload}), signal:task.signal
+            });
+            const result = await res.json().catch(() => null);
+            if (!current()) return;
+            if (!res.ok || result?.ok !== true) {
+                const fallback = res.status === 401 ? 'Sesi berakhir. Login kembali.' :
+                    res.status === 403 ? 'Anda tidak memiliki akses ke data ini.' :
+                    'Layanan recorder belum bisa diakses. Coba lagi.';
+                const message = typeof result?.error === 'string' ? result.error : fallback;
+                throw new Error(payload.password && message.includes(payload.password) ? fallback : message);
+            }
+            return result;
+        } catch (err) {
+            if (!current()) return;
+            if (task.signal.aborted || err instanceof TypeError) {
+                throw new Error(action === 'saveAccount' ? 'Hasil penyimpanan belum diketahui. Buka ulang daftar akun untuk memeriksa.' :
+                    'Koneksi ke layanan recorder terputus. Silakan coba lagi.');
+            }
+            throw err;
+        } finally {
+            clearTimeout(timerId);
+            if (current()) jobs.delete(action);
+        }
+    }
+
+    function localTime(at, area) {
+        const bali = /bali/i.test(area);
+        const date = new Date(at), timeZone = bali ? 'Asia/Makassar' : 'Asia/Jakarta';
+        if (!Number.isFinite(date.getTime())) throw new Error(invalid);
+        return {
+            date:date.toLocaleDateString('id-ID',{timeZone,day:'numeric',month:'short',year:'numeric'}),
+            clock:date.toLocaleTimeString('id-ID',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).replace('.',':') +
+                (bali ? ' WITA' : ' WIB')
+        };
+    }
+
+    function eventCell(row, i, side) {
+        const title = side === 'in' ? 'Check-in' : 'Check-out';
+        const event = row[side];
+        const label = '<p class="md:hidden text-[10px] font-black uppercase tracking-wide text-slate-500 mb-1">' + title + '</p>';
+        if (!event) return '<div>' + label + '<span class="text-xs text-amber-800">Belum check-out</span></div>';
+        const time = localTime(event.at,row.area);
+        const button = (kind,icon,text) => '<button type="button" data-kind="' + kind + '" data-side="' + side + '" data-row="' + i +
+            '" aria-label="' + text + ' ' + title + ' ' + esc(row.name) +
+            '" class="px-2 py-1.5 bg-blue-50 text-xs font-bold rounded-md text-blue-700 hover:bg-blue-100">' +
+            '<i class="fa-solid fa-' + icon + ' mr-1"></i>' + text + '</button>';
+        return '<div>' + label + '<p class="text-base font-black tabular-nums">' + time.clock +
+            '</p><p class="text-xs text-slate-500 mt-0.5">' + time.date + '</p><div class="flex flex-wrap gap-1.5 mt-2">' +
+            button('photo','camera','Foto') + button('map','map-location-dot','Peta') + '</div></div>';
+    }
+
+    function rowHtml(row,i) {
+        if (!row.in?.id || !row.name || !allowed(row.area)) throw new Error(invalid);
+        const status = row.out ? '<span class="text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">Selesai</span>' :
+            '<span class="text-amber-800 bg-amber-50 px-2 py-1 rounded-lg">Sedang bertugas</span>';
+        return '<article class="p-4 md:p-5 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">' +
+            '<div class="col-span-2 md:col-span-1 min-w-0 flex md:block justify-between items-center gap-2">' +
+            '<div class="min-w-0 break-words"><h3 class="font-bold">' + esc(row.name) + '</h3><p class="mt-1 text-xs text-slate-500">' +
+            esc(row.area) + '</p></div><div class="text-[11px] font-bold md:mt-3 whitespace-nowrap">' + status + '</div></div>' +
+            eventCell(row,i,'in') + eventCell(row,i,'out') + '</article>';
+    }
+
+    function clearReport() {
+        rows = [];
+        el('rows').innerHTML = '';
+        el('total').textContent = '';
+        el('sync').textContent = '';
+        el('raw').classList.add('hidden-view');
+        el('raw').href = '';
+        el('pages').classList.add('hidden-view');
+    }
+
+    function notice(text, error = false) {
+        el('status').textContent = text;
+        el('status').className = error ? 'text-xs font-bold text-red-700' : 'text-xs text-slate-500';
+    }
+
+    function reportVisible() {
+        return currentTab === 'recorder_tracker' && !document.hidden;
+    }
+
+    async function report(next = page, background = false) {
+        if (!reportVisible() || (background && (proof.open || jobs.has('report')))) return;
+        const from = el('from').value, to = el('to').value, recorderId = el('filter').value;
+        if (!background) { page = next; clearReport(); }
+        if (!from || !to || from > to) {
+            cancel('report');
+            el('refresh').disabled = false;
+            notice('Pilih rentang tanggal yang benar.',true);
+            return;
+        }
+        if (!background) notice('Memuat absensi…');
+        el('refresh').disabled = el('prev').disabled = el('next').disabled = true;
+        try {
+            const result = await request('report',{from,to,recorderId,page:next,pageSize});
+            if (!result || !reportVisible()) return;
+            if (!Array.isArray(result.accounts) || !Array.isArray(result.rows) || !Number.isInteger(result.total) || result.total < 0) throw new Error(invalid);
+            lastPage = Math.max(1, Math.ceil(result.total / pageSize));
+            if (next > lastPage) return report(lastPage);
+            const choices = result.accounts.filter(a => allowed(a.area));
+            const options = '<option value="">Semua recorder</option>' + choices.map(a =>
+                '<option value="' + esc(a.id) + '">' + esc(a.name) + ' · ' + esc(a.area) + ' · ' + esc(a.email) + '</option>').join('');
+            if (el('filter').innerHTML !== options) el('filter').innerHTML = options;
+            el('filter').value = recorderId;
+            if (recorderId && !choices.some(a => a.id === recorderId)) {
+                el('filter').value = '';
+                return report(1);
+            }
+            const html = result.rows.map(rowHtml).join('') ||
+                '<p class="py-12 px-4 text-center text-slate-500">Belum ada absensi untuk pilihan ini.</p>';
+            if (el('rows').innerHTML !== html) el('rows').innerHTML = html;
+            rows = result.rows;
+            page = next;
+            el('total').textContent = result.total + ' sesi absensi';
+            const sync = result.sync;
+            el('sync').textContent = sync?.configured === false
+                ? 'Sinkronisasi Google Sheets belum aktif. Data absensi tetap tersimpan di Recorder Tracker.'
+                : sync?.pending > 0 ? sync.pending + ' absensi masih menunggu sinkronisasi ke Google Sheets.' : '';
+            if (JSON.parse(localStorage.getItem('admin_user') || 'null')?.email?.toLowerCase() === 'rainhardjohanes@gmail.com') {
+                el('raw').href = 'https://docs.google.com/spreadsheets/d/1JWie5ChSTSS_3nujjgRiNpfNygJLub47P_R_KIGUa_s/edit#gid=1340261645';
+                el('raw').classList.remove('hidden-view');
+            }
+            el('pages').classList.toggle('hidden-view',lastPage === 1);
+            el('page').textContent = page + ' / ' + lastPage;
+            notice('Diperbarui ' + new Date().toLocaleTimeString('id-ID') + ' · Otomatis setiap 45 detik');
+        } catch (error) {
+            clearReport();
+            notice(error.message,true);
+        } finally {
+            if (!jobs.has('report')) {
+                el('refresh').disabled = false;
+                el('prev').disabled = page === 1;
+                el('next').disabled = page >= lastPage;
+            }
+        }
+    }
+
+    function startReport() {
+        clearInterval(timer);
+        timer = null;
+        if (!reportVisible()) { cancel('report'); return; }
+        if (!el('from').value && !el('to').value) {
+            const now = new Date();
+            const calendar = d => d.toLocaleDateString('sv-SE', {timeZone:'Asia/Makassar'});
+            el('from').value = calendar(new Date(now.getTime() - 6 * 86400000));
+            el('to').value = calendar(now);
+        }
+        report();
+        timer = setInterval(() => report(page,true),45000);
+    }
+
+    for (const field of ['from','to','filter']) el(field).addEventListener('change',() => report(1));
+    el('refresh').onclick = () => report();
+    el('prev').onclick = () => report(Math.max(1,page-1));
+    el('next').onclick = () => report(Math.min(lastPage,page+1));
+
+    function mapHtml(event) {
+        const {lat,lng,accuracy} = event;
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) {
+            throw new Error('Koordinat lokasi tidak tersedia.');
+        }
+        const point = encodeURIComponent(lat + ',' + lng);
+        const bbox = encodeURIComponent([lng-0.003,lat-0.002,lng+0.003,lat+0.002].join(','));
+        // Only render a map after the admin explicitly opens this event's location.
+        return '<iframe title="Peta lokasi absensi" class="w-full h-72 rounded-xl border" referrerpolicy="no-referrer" ' +
+            'src="https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&amp;layer=mapnik&amp;marker=' + point + '"></iframe>' +
+            '<p class="mt-3 text-xs text-slate-500">' + lat.toFixed(6) + ', ' + lng.toFixed(6) +
+            (Number.isFinite(accuracy) ? ' · Akurasi ±' + Math.round(accuracy) + ' m' : '') + '</p>' +
+            '<a class="mt-3 inline-block font-bold text-blue-700" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=' +
+            point + '">Buka di Google Maps <i class="fa-solid fa-arrow-up-right-from-square"></i></a>';
+    }
+
+    function clearProof() {
+        cancel('photo');
+        el('proof-body').textContent = el('proof-caption').textContent = '';
+    }
+    el('proof-close').onclick = () => proof.close();
+    proof.onclose = clearProof;
+    el('rows').onclick = async e => {
+        const button = e.target.closest('button[data-kind]');
+        if (!button || !reportVisible()) return;
+        const {kind,side,row} = button.dataset;
+        const shift = rows[row], event = shift?.[side];
+        if (!event?.id || !allowed(shift.area)) return;
+        const time = localTime(event.at,shift.area);
+        el('proof-title').textContent = (kind === 'photo' ? 'Foto ' : 'Lokasi ') + (side === 'in' ? 'check-in' : 'check-out');
+        el('proof-caption').textContent = [shift.name,shift.area,time.date,time.clock].join(' · ');
+        const body = el('proof-body');
+        body.textContent = 'Memuat…';
+        proof.showModal();
+        try {
+            if (kind === 'map') { body.innerHTML = mapHtml(event); return; }
+            const result = await request('photo',{eventId:event.id});
+            if (!result || !proof.open) return;
+            if (typeof result.photo !== 'string' || result.photo.length > 400000 || !result.photo.startsWith('/9j/')) throw new Error('Data foto tidak valid.');
+            const image = document.createElement('img');
+            image.className = 'max-h-[65vh] max-w-full mx-auto rounded-xl object-contain';
+            image.alt = el('proof-title').textContent;
+            image.onerror = () => { if (image.parentNode === body) body.textContent = 'Foto tidak bisa dibuka.'; };
+            image.src = 'data:image/jpeg;base64,' + result.photo;
+            body.replaceChildren(image);
+        } catch (err) { body.textContent = err.message; }
+    };
+
+    function feedback(text, error = false) {
+        el('feedback').textContent = text;
+        el('feedback').classList.toggle('text-red-700',error);
+    }
+
+    function showAccounts() {
+        editing = null;
+        form.reset();
+        form.classList.add('hidden-view');
+        el('accounts-title').textContent = 'Akun Recorder';
+        el('account-list').classList.remove('hidden-view');
+        const search = el('account-find').value.trim().toLowerCase();
+        el('account-rows').innerHTML = people.map((a,i) => {
+            if (![a.name,a.email,a.area].join(' ').toLowerCase().includes(search)) return '';
+            return '<div class="flex gap-3 items-center py-3"><div class="flex-1 min-w-0 break-words"><div class="font-bold">' +
+                esc(a.name) + '</div><p class="text-xs mt-1 text-slate-500">' + esc(a.email) + ' · ' + esc(a.area) + '</p></div>' +
+                (a.active ? '<span class="text-xs font-bold text-emerald-700">Aktif</span>' : '<span class="text-xs text-slate-500">Nonaktif</span>') +
+                '<button type="button" class="font-bold px-3 py-2 rounded-lg bg-blue-50 text-blue-700 text-xs" data-index="' + i +
+                '" aria-label="Ubah akun ' + esc(a.name) + '">Ubah</button></div>';
+        }).join('') || '<p class="text-sm text-slate-500 py-5">' + (search ? 'Akun tidak ditemukan.' : 'Belum ada akun recorder.') + '</p>';
+    }
+
+    el('manage').onclick = async () => {
+        if (currentTab !== 'users') return;
+        people = [];
+        el('account-find').value = '';
+        showAccounts();
+        el('account-rows').innerHTML = '';
+        el('account-find').disabled = el('add').disabled = true;
+        feedback('Memuat akun…');
+        accounts.showModal();
+        try {
+            const result = await request('accounts');
+            if (!result || !accounts.open) return;
+            if (!Array.isArray(result.accounts)) throw new Error(invalid);
+            people = result.accounts.filter(a => allowed(a.area));
+            el('account-find').disabled = el('add').disabled = false;
+            showAccounts();
+            feedback('');
+        } catch (err) { feedback(err.message,true); }
+    };
+    el('account-find').oninput = showAccounts;
+    function edit(account = null) {
+        const areas = globalAreas.map(a => a.area_name).filter(allowed);
+        if (!areas.length || (account && !areas.includes(account.area))) {
+            feedback('Area tidak tersedia. Perbarui daftar area terlebih dahulu.',true);
+            return;
+        }
+        feedback('');
+        form.reset();
+        editing = account;
+        el('area').innerHTML = '<option value="">Pilih area</option>' +
+            areas.map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('');
+        el('area').value = account?.area || (areas.length === 1 ? areas[0] : '');
+        el('name').value = account?.name || '';
+        el('email').value = account?.email || '';
+        el('enabled').checked = account?.active ?? true;
+        el('password').required = !account;
+        el('password-help').textContent = 'Minimal 12 karakter, maksimal 72 byte.' + (account ? ' Kosongkan jika tidak diubah.' : '');
+        el('accounts-title').textContent = account ? 'Ubah akun recorder' : 'Tambah recorder';
+        el('account-list').classList.add('hidden-view');
+        form.classList.remove('hidden-view');
+        el('name').focus();
+    }
+    el('add').onclick = () => edit();
+    el('account-rows').onclick = e => {
+        const btn = e.target.closest('button[data-index]');
+        if (btn && people[btn.dataset.index]) edit(people[btn.dataset.index]);
+    };
+    el('cancel').onclick = () => { feedback(''); showAccounts(); };
+    el('account-close').onclick = () => accounts.close();
+    accounts.oncancel = e => { if (jobs.has('saveAccount')) e.preventDefault(); };
+    accounts.onclose = () => {
+        cancel('accounts');
+        cancel('saveAccount');
+        people = [];
+        editing = null;
+        form.reset();
+        el('account-find').value = el('account-rows').innerHTML = '';
+        feedback('');
+    };
+    form.onsubmit = async e => {
+        e.preventDefault();
+        if (jobs.has('saveAccount') || !accounts.open || form.classList.contains('hidden-view')) return;
+        const area = el('area').value, name = el('name').value.trim(), email = el('email').value.trim().toLowerCase();
+        const password = el('password').value;
+        if (!name || !email || !area || !allowed(area) || !globalAreas.some(a => a.area_name === area)) {
+            feedback('Periksa area, nama lengkap, dan email.',true); return;
+        }
+        if ((!editing || password) && ([...password].length < 12 || new TextEncoder().encode(password).length > 72)) {
+            feedback('Gunakan password minimal 12 karakter dan maksimal 72 byte.',true); return;
+        }
+        const payload = {name,email,area,active:el('enabled').checked};
+        if (editing) payload.id = editing.id;
+        if (password) payload.password = password;
+        el('account-close').disabled = el('account-fields').disabled = true;
+        feedback('Menyimpan akun…');
+        try {
+            const result = await request('saveAccount',payload);
+            if (!result || !accounts.open) return;
+            if (!result.account?.id || !allowed(result.account.area) || (editing && editing.id !== result.account.id)) throw new Error(invalid);
+            people = [result.account,...people.filter(a => a.id !== result.account.id)];
+            el('account-find').value = '';
+            showAccounts();
+            feedback('Akun recorder berhasil disimpan.');
+        } catch (err) { feedback(err.message,true); }
+        finally {
+            if (!jobs.has('saveAccount')) {
+                el('password').value = '';
+                el('account-close').disabled = el('account-fields').disabled = false;
+            }
+        }
+    };
+
+    function reset() {
+        currentTab = '';
+        adminId = '';
+        for (const action of jobs.keys()) cancel(action);
+        clearInterval(timer);
+        if (proof.open) proof.close();
+        if (accounts.open) accounts.close();
+        clearReport();
+        el('filter').innerHTML = '<option value="">Semua recorder</option>';
+        el('from').value = el('to').value = '';
+        page = lastPage = 1;
+        notice('');
+    }
+    window.addEventListener('runnertrack:tab',e => {
+        if (currentTab === 'recorder_tracker' || currentTab === 'users') reset();
+        currentTab = e.detail;
+        if (reportVisible()) startReport();
+    });
+    document.addEventListener('visibilitychange',() => { if (currentTab === 'recorder_tracker') startReport(); });
+    window.addEventListener('storage',e => { if (e.key === 'admin_user' || !e.key) reset(); });
+    db.auth.onAuthStateChange((event,session) => {
+        if (!session || (adminId && session.user?.id !== adminId)) reset();
+    });
+})();
 </script>
 </body>
 </html>
